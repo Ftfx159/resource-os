@@ -8,8 +8,8 @@ const checks = require('./checks');
 // version numbers in a name change with every update, so they are not part of what makes an entry the same
 const same = (s) => String(s).toLowerCase().replace(/\{?[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\}?/g, '#').replace(/\d+(\.\d+)+/g, '#');
 
-async function now() {
-  const [startup, apps, background] = await Promise.all([checks.startup(), checks.apps(), checks.readPc('background')]);
+async function now({ apps: all = true } = {}) {
+  const [startup, apps, background] = await Promise.all([checks.startup(), all ? checks.apps() : [], checks.readPc('background')]);
   return [
     ...startup.map((x) => ({ kind: 'startup', key: `${x.who} ${x.key}`, name: x.name, detail: x.command })),
     ...apps.map((x) => ({ kind: 'app', key: x.name, name: x.name, detail: x.version })),
@@ -37,4 +37,4 @@ module.exports = (dir) => {
     async reset() { return { since: (await save(await now())).when }; },
   };
 };
-Object.assign(module.exports, { diff, same });
+Object.assign(module.exports, { diff, same, collect: now });

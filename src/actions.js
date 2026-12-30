@@ -7,6 +7,8 @@ const BUILTIN = require('./builtin');
 const privacy = require('./privacy');
 const updates = require('./updates');
 const files = require('./files');
+const leftovers = require('./leftovers');
+const os = require('node:os');
 
 const b64 = (s) => Buffer.from(String(s), 'utf8').toString('base64');
 
@@ -15,7 +17,7 @@ function changePc(...args) {
     execFile(checks.POWERSHELL, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', checks.script('change-pc.ps1'), ...args],
       { windowsHide: true, env: checks.cleanEnv(), timeout: 660000, encoding: 'utf8' }, (_err, out) => {
         let r; try { r = JSON.parse(out.trim().split('\n').pop()); } catch { /* no answer */ }
-        if (r?.ok) resolve(); else reject(new Error(r?.error || 'Windows did not finish this change.'));
+        if (r?.ok) resolve(r); else reject(new Error(r?.error || 'Windows did not finish this change.'));
       });
   });
 }
@@ -102,8 +104,22 @@ module.exports = (timeline) => ({
     if (!a) throw new Error('That app is no longer installed.');
     await changePc('-What', 'uninstall', '-Key64', b64(id));
     const gone = !(await checks.apps()).some((x) => x.id === id);
-    if (gone) await timeline.add({ kind: 'uninstall', title: `Uninstalled ${a.name}`, version: a.version });
-    return { gone };
+    if (!gone) return { gone, left: [] };
+    await timeline.add({ kind: 'uninstall', title: `Uninstalled ${a.name}`, version: a.version });
+    return { gone, name: a.name, left: await leftovers.find(a, await checks.apps()) };
+  },
+  // Folders the last uninstalled program left behind go to the Recycle Bin, only the ones that were found and chosen
+  async leftovers(last, paths, bin) {
+    const todo = (last?.left || []).filter((f) => Array.isArray(paths) && paths.includes(f.path)), gone = [], failed = []; if (!todo.length) throw new Error('Nothing was chosen.');
+    for (const f of todo) { try { await bin(f.path); gone.push(f); } catch { failed.push(f.path); } }
+    if (gone.length) await timeline.add({ kind: 'trash', title: `Moved ${gone.length === 1 ? 'a leftover folder' : `${gone.length} leftover folders`} of ${last.name} to the Recycle Bin`, bytes: gone.reduce((n, f) => n + f.bytes, 0) });
+    return { gone: gone.map((f) => f.path), failed };
+  },
+  // Frees memory and measures what it really gave. Nothing is closed.
+  async memory(kind) {
+    const what = { trim: 'trim', standby: 'standby', combine: 'combine' }[kind]; if (!what) throw new Error('Nothing was chosen.');
+    const before = os.freemem(), r = await changePc('-What', what); await new Promise((f) => setTimeout(f, 1500));
+    return { kind, before, after: os.freemem(), total: os.totalmem(), programs: r.programs };
   },
   async removeBuiltin(id) {
     const a = (await checks.builtin()).find((x) => x.id === id);
@@ -164,4 +180,4 @@ module.exports = (timeline) => ({
     return timeline.undone(id);
   },
 });
-Object.assign(module.exports, { cleanFolder, b64 });
+Object.assign(module.exports, { cleanFolder, b64, changePc });

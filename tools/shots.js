@@ -8,7 +8,7 @@ app.whenReady().then(async () => {
   let w; while (!(w = BrowserWindow.getAllWindows()[0])) await wait(50);
   let bad = 0; w.webContents.on('console-message', (e) => { if (e.level === 'error' && !/ERR_|Failed to load resource/.test(e.message)) { bad++; console.log('CONSOLE', e.message); } });
   await wait(1500); const js = (c) => w.webContents.executeJavaScript(c);
-  for (const [width, height] of [[1240, 800], [900, 600]].filter(([x]) => !only || x === only)) for (const id of ['home', 'debloat', 'live', 'store', 'checkup', 'changes', 'file', 'access', 'network', 'win11', 'move', 'clean', 'files', 'updates', 'privacy', 'startup', 'apps', 'windows', 'space', 'time', 'about'].filter((x) => !pages || pages.includes(x))) {
+  for (const [width, height] of [[1240, 800], [900, 600]].filter(([x]) => !only || x === only)) for (const id of ['home', 'debloat', 'live', 'store', 'checkup', 'changes', 'file', 'access', 'network', 'win11', 'move', 'clean', 'files', 'updates', 'privacy', 'startup', 'apps', 'windows', 'space', 'time', 'about', 'memory', 'details', 'speed', 'battery', 'drivers', 'score', 'watch', 'game'].filter((x) => !pages || pages.includes(x))) {
     w.setSize(width, height); await js(`show('${id}');0`);
     for (let i = 0; i < 400 && !(await js(`document.querySelector('[data-page="${id}"]')?.dataset.ready && !/Checking/.test(document.querySelector('.n')?.textContent||'') && ![...document.querySelectorAll('.n,.btn')].some(e=>e.textContent==='Checking')`)); i++) await wait(300);
     await wait(id === 'live' ? 9000 : id === 'store' ? 1500 : 900);

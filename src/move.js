@@ -10,4 +10,8 @@ function unpack(text) {
   if (!ids.length) throw new Error('No programs were found in this file.');
   return [...new Set(ids)].slice(0, 300);
 }
-module.exports = { pack, unpack, name };
+// "My setup" to show other people: names only, and a line that installs the program. Nothing about the PC or its owner.
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const text = (items) => `My setup: ${items.length} program${items.length === 1 ? '' : 's'}\r\n\r\n${items.map((x) => `${x.name}\r\n  winget install --id ${x.id} --exact`).join('\r\n')}\r\n\r\nMade with Resource OS, https://ftfxtechsolutions.com/resource-os/windows\r\n`;
+const page = (items) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>My setup</title><style>:root{color-scheme:light dark}body{font:16px/1.5 "Segoe UI",system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px}li{padding:12px 0;border-top:1px solid #8884}ol{padding:0;list-style:none}code{display:block;font-size:14px;opacity:.75;overflow-wrap:anywhere}p{opacity:.8}</style><h1>My setup</h1><p>${items.length} programs. To install one, open Terminal in Windows and use the line under its name. Each program comes from its own maker.</p><ol>${items.map((x) => `<li><b>${esc(x.name)}</b><code>winget install --id ${esc(x.id)} --exact</code></li>`).join('')}</ol><p>Made with <a href="https://ftfxtechsolutions.com/resource-os/windows">Resource OS</a>.</p></html>`;
+module.exports = { pack, unpack, name, text, page };
