@@ -357,7 +357,7 @@ const PAGES = {
     const leftOver = async (r) => {
       const c = new Map(), go = h('button', { class: 'btn', onclick: async () => {
         const ids = [...c].filter(([, x]) => x.checked).map(([i]) => i), d = await act(go, 'Removing', () => window.ros.removeLeftovers(ids), ['junk', 'pc', 'timeline', 'startup', 'dead']); if (!d) return;
-        const back = [d.trashed && 'Files are in the Recycle Bin.', d.undo && 'Services, tasks, rules and registry entries can be put back in the Undo timeline. Restart the PC after that.'].filter(Boolean).map(T);
+        const back = [d.trashed && 'Files are in the Recycle Bin.', d.undo && 'Services, tasks, rules and registry entries can be put back in the Undo timeline. If you put them back, restart the PC.'].filter(Boolean).map(T);
         await say(d.gone ? { t: '{0} of {1} leftovers removed', a: [d.gone, ids.length] } : 'Nothing was removed', [...back, d.failed.length && T({ t: 'Windows did not allow: {0}.', a: [d.failed.slice(0, 5).join(', ') + (d.failed.length > 5 ? ' …' : '')] }), d.why && T(d.why)].filter(Boolean).join(' ')); again('apps');
       } }, 'Remove what is ticked'), can = () => { go.disabled = ![...c.values()].some((x) => x.checked); };
       const row = (f) => { const x = h('input', { type: 'checkbox', checked: true, onchange: can }); c.set(f.id, x); return h('label', { class: 'row', 'data-part': f.part }, x, h('div', { class: 't' }, h('h3', { title: f.name }, f.name), h('p', { title: f.where || f.path }, f.part === 'folder' ? count(f.files, 'file') : f.part === 'registry' ? f.where : f.path)), f.part === 'folder' && h('div', { class: 'n' }, size(f.bytes))); };
