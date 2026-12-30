@@ -1,5 +1,5 @@
 # Reads startup programs, installed programs and the Recycle Bin size. Changes nothing. Prints JSON.
-param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy','access','network','ready','memory','details','clock','graphics','batteries','wifi','drivers','driverupdates','measure','running','signs','internet','lastused','procs','blocked','drives','stream')][string]$What, [string]$Path64, [int]$Parent)
+param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy','access','network','ready','memory','details','clock','graphics','batteries','wifi','drivers','driverupdates','measure','running','signs','internet','lastused','procs','blocked','drives','stream','weigh')][string]$What, [string]$Path64, [int]$Parent)
 # Load what is needed by its exact place. Letting PowerShell search for it took over 20 seconds on some PCs.
 $PSModuleAutoLoadingPreference = 'None'
 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Utility' | ForEach-Object { Import-Module "$PSHOME\Modules\$_" }
@@ -8,7 +8,7 @@ if ($What -in 'health','background','ready','memory','details','clock','drivers'
 if ($What -in 'file','network') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security" }
 $ErrorActionPreference = 'SilentlyContinue'
 if ($What -eq 'signs') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Diagnostics" }
-if ($What -in 'details','wifi','signs') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
+if ($What -in 'details','wifi','signs','weigh') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 function Get-Approved($path) {
@@ -48,6 +48,7 @@ $out = switch ($What) {
     [pscustomobject]@{ on = $on; paths = @($k.GetValueNames() | ForEach-Object { $v = [string]$k.GetValue($_); if ($v -match '\|Name=Resource OS block ' -and $v -match '\|App=([^|]+)\|' ) { [Environment]::ExpandEnvironmentVariables($Matches[1]) } } | Select-Object -Unique) }
   }
   'drives' { Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Where-Object { $_.Size } | ForEach-Object { [pscustomobject]@{ id = [string]$_.DeviceID; name = [string]$_.VolumeName; total = [long]$_.Size; free = [long]$_.FreeSpace } } }
+  'weigh' { [Weigh]::Go([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Path64))); exit }
   'stream' {
     # One line each second for the live graphs, until the app closes the page or is gone. Windows counts these numbers anyway.
     $old = @{}; $says = @{}; $turn = 0; $clock = [Diagnostics.Stopwatch]::StartNew(); $was = 0.0; $threads = [Environment]::ProcessorCount

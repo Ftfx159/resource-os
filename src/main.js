@@ -77,6 +77,7 @@ handle('lastUsed', async () => { const [apps, notes] = await Promise.all([checks
 const shown = new Set(), low = (p) => String(p).toLowerCase(), seenFolder = (p) => { if (!shown.has(low(p))) throw new Error('This folder cannot be shown.'); return p; };
 handle('drives', async () => { const list = (await checks.readPc('drives')).map((d) => ({ ...d, path: d.id + '\\' })); list.forEach((d) => shown.add(low(d.path))); for (let p = os.homedir(); ; p = path.dirname(p)) { shown.add(low(p)); if (path.dirname(p) === p) break; } return { home: os.homedir(), list }; });
 handle('dig', async (p) => { const r = await checks.dig(seenFolder(p)); for (const f of r.folders) shown.add(low(path.join(p, f))); if (shown.size > 200000) shown.clear(); return r; });
+const scales = require('./weigh')(); handle('weigh', (p) => { scales.start(seenFolder(p)); }); handle('weighed', (p) => scales.get(p));
 handle('digSize', (p) => checks.digSize(seenFolder(p)));
 handle('showFolder', (p) => shell.openPath(seenFolder(p)));
 // Prompts
@@ -297,5 +298,5 @@ else {
     const again = () => look().catch(() => {}); setTimeout(again, 4000); setInterval(again, 3 * 3600000); powerMonitor.on('resume', () => setTimeout(again, 20000)); });
   app.on('window-all-closed', () => { if (!stay()) app.quit(); });
 }
-app.on('will-quit', () => meter.stop());
+app.on('will-quit', () => { meter.stop(); scales.stop(); });
 module.exports = { notice: () => notice, notes, watchNow, weekNow, easeNow, tidyNow, tray: () => tray, widget: () => widget }; // for the tests

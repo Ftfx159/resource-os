@@ -527,6 +527,10 @@ Update 1 program?|1 Programm aktualisieren?|Mettre à jour 1 programme ?|1 個�
 1 newer version found.|1 neuere Version gefunden.|1 version plus récente trouvée.|新しいバージョンが 1 件あります。|새 버전 1개를 찾았습니다.|1 नया वर्शन मिला।|1 versión nueva encontrada.|1 versão nova encontrada.
 1 app was not opened for 3 months.|1 App wurde seit 3 Monaten nicht geöffnet.|1 app n’a pas été ouverte depuis 3 mois.|1 個のアプリが3か月開かれていません。|앱 1개를 3개월 동안 열지 않았습니다.|1 ऐप 3 महीने से नहीं खोला गया।|1 app lleva 3 meses sin abrirse.|1 app não é aberto há 3 meses.
 Any AI|Jede KI|Toute IA|すべてのAI|모든 AI|कोई भी AI|Cualquier IA|Qualquer IA
+Counting|Wird gezählt|Calcul en cours|計算中|계산 중|गिनती जारी|Contando|Contando
+More than {0}|Mehr als {0}|Plus de {0}|{0} 以上|{0} 이상|{0} से ज़्यादा|Más de {0}|Mais de {0}
+Some folders belong to Windows or to another person. What is in them is not counted.|Einige Ordner gehören Windows oder einer anderen Person. Ihr Inhalt wird nicht gezählt.|Certains dossiers appartiennent à Windows ou à une autre personne. Leur contenu n’est pas compté.|Windows や他の人のフォルダーは中身を数えていません。|Windows나 다른 사람의 폴더는 내용을 세지 않습니다.|कुछ फ़ोल्डर Windows या किसी और के हैं। उनकी सामग्री नहीं गिनी जाती।|Algunas carpetas son de Windows o de otra persona. Su contenido no se cuenta.|Algumas pastas são do Windows ou de outra pessoa. O conteúdo delas não é contado.
+Windows lists some of its own files twice, so its folder looks larger than it is.|Windows führt manche eigenen Dateien doppelt auf, daher wirkt sein Ordner größer, als er ist.|Windows liste certains de ses fichiers deux fois : son dossier paraît plus gros qu’il ne l’est.|Windows は自身のファイルの一部を二重に表示するため、実際より大きく見えます。|Windows는 일부 파일을 두 번 표시하므로 폴더가 실제보다 커 보입니다.|Windows अपनी कुछ फ़ाइलें दो बार दिखाता है, इसलिए उसका फ़ोल्डर असल से बड़ा दिखता है।|Windows muestra dos veces algunos de sus archivos, así que su carpeta parece mayor de lo que es.|O Windows lista alguns arquivos próprios duas vezes, então a pasta dele parece maior do que é.
 `.trim().split('\n').map((l) => l.split('|'));
 let spoken = 'en', words = new Map();
 // A sentence can carry its numbers apart: { t: 'Text with {0}', a: [5] }

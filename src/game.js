@@ -16,12 +16,13 @@ module.exports = (dir, changePc, read = checks.readPc, power = null) => {
       let done; try { done = new Set([(await changePc('-What', 'hold', '-Ids', items.flatMap((x) => x.ids).join(','), '-To', 'on')).done].flat()); } catch (e) { await api.stop(); throw e; }
       const held = items.map((x) => ({ ...x, ids: x.ids.filter((i) => done.has(i)) })).filter((x) => x.ids.length), left = items.filter((x) => !held.some((h) => h.path === x.path)).map((x) => x.name);
       if (!held.length) { await write(file, {}); throw new Error('Windows did not allow these programs to be paused.'); }
-      const plan = await power?.fast().catch(() => null), s = { since: Date.now(), items: held, ...(plan ? { plan } : {}) }; await write(file, s); clearTimeout(timer); timer = setTimeout(() => api.stop().then(() => ended()).catch(() => {}), LONGEST); timer.unref?.();
+      const plan = await (async () => power?.fast())().catch(() => null), // the plan is extra: if it fails, the pause still counts
+        s = { since: Date.now(), items: held, ...(plan ? { plan } : {}) }; await write(file, s); clearTimeout(timer); timer = setTimeout(() => api.stop().then(() => ended()).catch(() => {}), LONGEST); timer.unref?.();
       return { ...s, left };
     },
     async stop() {
       clearTimeout(timer); const s = await state(); if (!s) return { count: 0 };
-      await changePc('-What', 'hold', '-Ids', s.items.flatMap((x) => x.ids).join(','), '-To', 'off'); if (s.plan) await power?.back(s.plan).catch(() => {}); await write(file, {}); return { count: s.items.length };
+      await changePc('-What', 'hold', '-Ids', s.items.flatMap((x) => x.ids).join(','), '-To', 'off'); if (s.plan) await (async () => power?.back(s.plan))().catch(() => {}); await write(file, {}); return { count: s.items.length };
     },
     isOn: async () => Boolean(await state()),
   };

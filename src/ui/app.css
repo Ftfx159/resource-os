@@ -133,3 +133,4 @@ button.row{width:100%;border-width:1px 0 0;background:none;text-align:left}butto
 @media(max-width:1050px){.two{grid-template-columns:1fr}.end{width:84px}}
 @media(prefers-color-scheme:dark){#nav .mark{background:var(--tint)}.amber .line{stroke:#fbbf24}.amber .top svg{color:#fbbf24}.red .line{stroke:#ff8a75}.red .top svg{color:#ff8a75}}
 .found+.diag{margin-top:28px}
+.meter.grow i{transform-origin:left;transition:transform .3s var(--ease)}

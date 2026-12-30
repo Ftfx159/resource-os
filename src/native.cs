@@ -101,3 +101,33 @@ public static class Ros {
     return r.ToArray();
   }
 }
+
+// Adds up every folder inside one folder. Windows gives the sizes together with the names, so no file is opened. Links to other places are not followed.
+public static class Weigh {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 4)] struct Found { public uint Attr; public long A, B, C; public uint High, Low, Tag, R; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Name; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 14)] public string Alt; }
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr FindFirstFileExW(string p, int level, out Found f, int op, IntPtr z, int flags);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool FindNextFileW(IntPtr h, out Found f);
+  [DllImport("kernel32.dll")] static extern bool FindClose(IntPtr h);
+  class Top { public string Name; public long Bytes, Files; public int Shut, Open; }
+  static readonly System.Collections.Concurrent.ConcurrentStack<KeyValuePair<string, Top>> work = new System.Collections.Concurrent.ConcurrentStack<KeyValuePair<string, Top>>(); static int left; static readonly object door = new object();
+  static void Say(Top t, bool done) { lock (door) Console.Out.WriteLine(t.Name + "\t" + System.Threading.Interlocked.Read(ref t.Bytes) + "\t" + System.Threading.Interlocked.Read(ref t.Files) + "\t" + t.Shut + "\t" + (done ? "1" : "0")); }
+  static void Add(string dir, Top t) { System.Threading.Interlocked.Increment(ref t.Open); System.Threading.Interlocked.Increment(ref left); work.Push(new KeyValuePair<string, Top>(dir, t)); }
+  static void Look(string dir, Top t, List<Top> tops) {
+    Found f; IntPtr h = FindFirstFileExW(dir + "\\*", 1, out f, 0, IntPtr.Zero, 2); if (h == new IntPtr(-1)) { if (t != null && Marshal.GetLastWin32Error() != 2) System.Threading.Interlocked.Increment(ref t.Shut); return; }
+    long bytes = 0, files = 0;
+    try { do {
+      if (f.Name == "." || f.Name == "..") continue; if ((f.Attr & 0x400) != 0 && (f.Tag & 0x20000000) != 0) continue; // a link to another place
+      if ((f.Attr & 0x10) != 0) { if (t == null) { Top n = new Top { Name = f.Name }; tops.Add(n); Add(dir + "\\" + f.Name, n); } else Add(dir + "\\" + f.Name, t); }
+      else { files++; if ((f.Attr & 0x401000) == 0) bytes += ((long)f.High << 32) + f.Low; } // a file that is only in the cloud takes no space here
+    } while (FindNextFileW(h, out f)); } finally { FindClose(h); }
+    if (t != null) { System.Threading.Interlocked.Add(ref t.Bytes, bytes); System.Threading.Interlocked.Add(ref t.Files, files); }
+  }
+  public static void Go(string root) {
+    List<Top> tops = new List<Top>(); Look("\\\\?\\" + root.TrimEnd('\\'), null, tops); List<System.Threading.Thread> crew = new List<System.Threading.Thread>();
+    for (int i = 0; i < Math.Max(4, Math.Min(8, Environment.ProcessorCount)); i++) { System.Threading.Thread w = new System.Threading.Thread(delegate () {
+      KeyValuePair<string, Top> j; while (System.Threading.Volatile.Read(ref left) > 0) { if (!work.TryPop(out j)) { System.Threading.Thread.Sleep(1); continue; } try { Look(j.Key, j.Value, null); } catch (Exception) { System.Threading.Interlocked.Increment(ref j.Value.Shut); } if (System.Threading.Interlocked.Decrement(ref j.Value.Open) == 0) Say(j.Value, true); System.Threading.Interlocked.Decrement(ref left); }
+    }); w.IsBackground = true; w.Start(); crew.Add(w); }
+    while (System.Threading.Volatile.Read(ref left) > 0) { System.Threading.Thread.Sleep(300); foreach (Top t in tops) if (System.Threading.Volatile.Read(ref t.Open) > 0 && t.Files > 0) Say(t, false); }
+    foreach (System.Threading.Thread w in crew) w.Join(); lock (door) { foreach (Top t in tops) Say(t, true); Console.Out.WriteLine("\tend"); Console.Out.Flush(); }
+  }
+}
