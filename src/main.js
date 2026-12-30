@@ -145,7 +145,7 @@ async function setWidget(on) {
     widget = new BrowserWindow({ width: w, height: h, x, y, frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, show: false, title: 'Resource OS widget', backgroundColor: nativeTheme.shouldUseDarkColors ? '#111a2c' : '#ffffff', webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
     const me = widget; me.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); me.webContents.on('will-navigate', (e) => e.preventDefault()); me.once('ready-to-show', () => me.showInactive());
     let t; me.on('moved', () => { clearTimeout(t); t = setTimeout(() => { if (!me.isDestroyed()) { prefs.at = me.getPosition(); keepPrefs().catch(() => {}); } }, 400); });
-    me.on('closed', () => { widget = null; icons(); if (!win && !stay()) app.quit(); }); me.loadFile(SMALL);
+    me.on('closed', () => { widget = null; icons(); tell('prefs', publicPrefs()); if (!win && !stay()) app.quit(); }); me.loadFile(SMALL);
   } else if (!on && widget) widget.close();
   icons(); tell('prefs', publicPrefs());
 }
