@@ -1,0 +1,22 @@
+// The only Windows apps this program may remove. Each one is free in the Microsoft Store (the tests check that),
+// so it can always come back. Never listed: security, the Store, Photos, Calculator, Notepad, Camera, video formats,
+// Family Safety (it protects children) and Sticky Notes (removing it can delete notes).
+module.exports = [
+  ['Clipchamp.Clipchamp_yxz26nhyzhsrt', '9P1J8S7CCWWT', 'Clipchamp', 'Video editor. Export your videos before you remove it.'],
+  ['Microsoft.BingNews_8wekyb3d8bbwe', '9WZDNCRFHVFW', 'News', 'News from Microsoft.'],
+  ['Microsoft.BingWeather_8wekyb3d8bbwe', '9WZDNCRFJ3Q2', 'Weather', 'Weather forecasts.'],
+  ['Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe', '9WZDNCRFHWD2', 'Solitaire Collection', 'Card games with adverts.'],
+  ['Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe', '9WZDNCRD29V9', 'Microsoft 365 Copilot', 'Start page for Office and Copilot. Word and Excel stay.'],
+  ['Microsoft.Copilot_8wekyb3d8bbwe', '9NHT9RB2F4HD', 'Copilot', 'Microsoft’s AI assistant.'],
+  ['Microsoft.Todos_8wekyb3d8bbwe', '9NBLGGH5R558', 'To Do', 'Task lists, kept in your Microsoft account.'],
+  ['Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe', '9WZDNCRFHWKN', 'Sound Recorder', 'Records sound from a microphone.'],
+  ['Microsoft.WindowsAlarms_8wekyb3d8bbwe', '9WZDNCRFJ3PR', 'Clock', 'Alarms and timers. Your alarms are removed too.'],
+  ['Microsoft.ZuneMusic_8wekyb3d8bbwe', '9WZDNCRFJ3PT', 'Media Player', 'Plays music and videos. Keep it if you have no other player.'],
+  ['Microsoft.YourPhone_8wekyb3d8bbwe', '9NMPJ99VJBWV', 'Phone Link', 'Shows calls and messages from your phone.'],
+  ['Microsoft.GamingApp_8wekyb3d8bbwe', '9MV0B5HZVK9Z', 'Xbox', 'Needed for Game Pass games.'],
+  ['Microsoft.XboxGamingOverlay_8wekyb3d8bbwe', '9NZKPSTSNW4P', 'Game Bar', 'Records games. Some games ask for it.'],
+  ['Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe', '9NBLGGH4R32N', 'Feedback Hub', 'Sends feedback to Microsoft.'],
+  ['Microsoft.GetHelp_8wekyb3d8bbwe', '9PKDZBMV1H3T', 'Get Help', 'Microsoft support and Windows troubleshooters.'],
+  ['MicrosoftCorporationII.QuickAssist_8wekyb3d8bbwe', '9P7BP5VNWKX5', 'Quick Assist', 'Lets someone you trust help you from another PC.'],
+  ['7EE7776C.LinkedInforWindows_w1wdnht996qgy', '9WZDNCRFJ4Q7', 'LinkedIn', 'The LinkedIn app.'],
+].map(([id, store, name, what]) => ({ id, store, name, what }));

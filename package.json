@@ -1,0 +1,50 @@
+{
+  "name": "resource-os",
+  "productName": "Resource OS",
+  "version": "0.5.0",
+  "description": "Free PC cleaner, health check and software store for Windows 10 and 11",
+  "author": "FTFX Tech Solutions (OPC) Private Limited",
+  "license": "MIT",
+  "homepage": "https://ftfxtechsolutions.com/operating-system/windows",
+  "repository": { "type": "git", "url": "git+https://github.com/Ftfx159/resource-os.git" },
+  "bugs": "https://github.com/Ftfx159/resource-os/issues",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "e2e": "electron tools/e2e.js",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "build": {
+    "appId": "com.ftfxtechsolutions.resourceos.desktop",
+    "files": [
+      "src/**/*",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Resource-OS-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh"
+    },
+    "asarUnpack": [
+      "src/*.ps1",
+      "src/privacy.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -1,0 +1,13 @@
+name: Something does not work
+description: Tell us what went wrong
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: "What happened?", description: "What did you do, and what did you expect? Please leave out personal details and file names." }
+    validations: { required: true }
+  - type: input
+    attributes: { label: App version, description: "In the app: About and updates" }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: Windows, options: [Windows 11, Windows 10, Windows 11 on ARM] }
+    validations: { required: true }

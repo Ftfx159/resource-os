@@ -1,9 +1,70 @@
-# Resource OS for Windows
+<p align="center"><img src="docs/icon.svg" width="96" alt="Resource OS logo"></p>
+<h1 align="center">Resource OS for Windows</h1>
+<p align="center">A free PC cleaner, PC health check and software store for Windows 10 and Windows 11.<br>Open source, no account, and every change is listed so most can be undone.</p>
+<p align="center">
+  <a href="https://github.com/Ftfx159/resource-os/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/Ftfx159/resource-os?label=version"></a>
+  <a href="https://github.com/Ftfx159/resource-os/actions/workflows/build.yml"><img alt="Tests" src="https://github.com/Ftfx159/resource-os/actions/workflows/build.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
+<p align="center"><b><a href="https://github.com/Ftfx159/resource-os/releases/latest">Download for Windows</a></b> · <a href="https://ftfxtechsolutions.com/operating-system/windows">Website</a> · <a href="https://github.com/Ftfx159/resource-os/issues/new/choose">Report a problem</a></p>
 
-The official installer of Resource OS, free for Windows 10 and Windows 11, by FTFX Tech Solutions.
+![The Home screen of Resource OS: disk space, memory and startup programs](docs/home.png)
 
-This repository holds only the installer and its details. Each version is listed under [Releases](https://github.com/Ftfx159/resource-os-downloads/releases) with its SHA-256, so you can check that your file is genuine.
+## What it does
+| | |
+|---|---|
+| **Clean up** | Removes old temporary files, error reports and browser cache. You choose what goes, see live progress, and can stop at any time. |
+| **PC check-up** | Says in plain words why a PC may be slow: disk space, memory, startup programs, antivirus, updates, drives and battery. |
+| **Large and duplicate files** | Finds files over 100 MB and exact copies. What you choose goes to the Recycle Bin, and one copy always stays. |
+| **Update apps** | Finds newer versions of your installed programs through winget, Windows' own updater. |
+| **Startup** | Shows what opens with Windows and switches it off without removing it. |
+| **Ads and privacy** | Switches off suggestions, ads and tracking in Windows. |
+| **Check a file** | Shows who signed a download, and warns when it was changed or pretends to be a photo or document. |
+| **What changed** | Lists programs, startup entries and background tasks added since last time. |
+| **Store** | 12 categories of free software from official sources. The lists come with the app, so it also works offline. |
+| **Undo timeline** | Every change is written down, and most can be put back with one click. |
 
-The installer is not signed yet, so Windows may say it does not know the publisher.
+![Cleaning with live progress](docs/cleaning.png)
 
-More about the app: https://ftfxtechsolutions.com/operating-system/windows
+![The Store with free software from official sources](docs/store.png)
+
+## Install
+1. Download `Resource-OS-Setup-<version>.exe` from the [latest release](https://github.com/Ftfx159/resource-os/releases/latest).
+2. Open it and follow the steps. It installs only for you and needs no administrator password.
+
+The installer is **not signed yet**, so Windows may say it does not know the publisher. Before you continue, check that the file is the real one:
+
+```powershell
+Get-FileHash .\Resource-OS-Setup-*.exe
+```
+
+The result must be the same as the SHA-256 on the release page. The file is built and tested by GitHub from the code you see here, and GitHub keeps a signed record of that: `gh attestation verify <file> -R Ftfx159/resource-os`. When a newer version is out, the app shows a Windows notification, downloads it from this page and checks it before it opens.
+
+### Which Windows?
+Windows 10 and Windows 11, 64-bit. It also runs on Windows 11 for ARM. Windows 7, 8 and 8.1 are not supported: the engine the app is built on no longer gets security fixes there. On those PCs, use the [store in your browser](https://ftfxtechsolutions.com/operating-system).
+
+## What it never does
+- No registry cleaner and no scary messages to make you act.
+- It never switches off Windows security or updates.
+- It sends nothing about your PC. It asks the website only for the software lists and the number of the newest version.
+- No other programs come with the installer.
+
+## Questions
+**Is it really free?** Yes. Some entries in the Store are sponsored, and those are always labelled.
+
+**Can cleaning remove my photos or documents?** No. Clean up only looks in the temporary and cache folders listed in [checks.js](src/checks.js), and the Recycle Bin if you choose it.
+
+**How do I remove the app?** Like any other program, in Windows Settings > Apps.
+
+## For developers
+```powershell
+npm ci
+npm test
+npm start
+```
+A copy started from the source can look but not change the PC. The tests that clean, uninstall and change settings run only on GitHub's throwaway PCs: see [the workflow](.github/workflows/build.yml) and [CONTRIBUTING](CONTRIBUTING.md).
+
+If Resource OS helps you, a star on GitHub helps other people find it.
+
+---
+Made by [FTFx Tech Solutions (OPC) Private Limited](https://ftfxtechsolutions.com). Windows is a trademark of Microsoft. This app is not made or endorsed by Microsoft.
