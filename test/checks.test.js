@@ -112,6 +112,26 @@ test('browser cleaning only touches cache folders', async () => {
 });
 test('the privacy switches are well formed and stay in the settings of this person', async () => {
   assert.equal(new Set(privacy.LIST.map((s) => s.id)).size, privacy.LIST.length);
-  for (const s of privacy.LIST) { assert.match(s.id, /^[a-z]+$/); for (const [place, name, off, on] of s.set) { assert.match(place, /^(Software\\Microsoft\\Windows\\CurrentVersion\\|Control Panel\\International\\)/); assert.ok(name); assert.notEqual(off, on); assert.ok(!/Defender|WindowsUpdate|Policies/i.test(place + name)); } }
+  for (const s of privacy.LIST) { assert.match(s.id, /^[a-z]+$/); assert.ok([1, 2, 3].includes(s.level) && ['ads', 'track', 'calm'].includes(s.group), s.id); for (const [place, name, off, on] of s.set) { assert.match(place, /^(Software\\Microsoft\\(Windows\\CurrentVersion\\|Siuf\\Rules$|InputPersonalization$)|System\\GameConfigStore$|Control Panel\\International\\)/); assert.ok(name); assert.notEqual(off, on); assert.ok(!/Defender|WindowsUpdate|Policies/i.test(place + name)); } }
   const l = await privacy.list(checks.readPc); assert.equal(l.length, privacy.LIST.length); for (const s of l) assert.equal(s.values.length, privacy.LIST.find((x) => x.id === s.id).set.length, s.id);
+});
+test('Debloat remembers what was cleared, and notices when it comes back', () => {
+  const { wanted, returned } = require('../src/debloat'), sw = (id, on = true) => ({ id, name: id, on }), app = (id) => ({ id, name: id });
+  // newest first, like the timeline
+  const t = [
+    { kind: 'keep', title: 'Kept: c', keep: ['c'] },
+    { kind: 'privacy', title: 'Switched on: b', undo: { privacy: { b: [0] } } },
+    { kind: 'builtin', title: 'Removed x', undo: { builtin: 'x' } },
+    { kind: 'debloat', title: 'Debloated Windows', undone: 5, undo: { debloat: { privacy: { d: [1] }, apps: ['y'] } } },
+    { kind: 'debloat', title: 'Debloated Windows', undo: { debloat: { privacy: { a: [1], b: [1], c: [null] }, apps: ['z', 'w'] } } },
+    { kind: 'clean', title: 'Cleaned' },
+  ];
+  const w = wanted(t); assert.deepEqual([...w.off], ['a']); assert.deepEqual([...w.gone].sort(), ['w', 'x', 'z']);
+  const r = returned(t, [sw('a'), sw('b'), sw('c'), sw('d')], [app('x'), app('y')]); assert.deepEqual(r.switches.map((s) => s.id), ['a']); assert.deepEqual(r.apps.map((a) => a.id), ['x']);
+  assert.deepEqual(returned(t, [sw('a', false)], []), { switches: [], apps: [] }); assert.deepEqual(returned([], [sw('a')], [app('x')]), { switches: [], apps: [] });
+});
+test('the Debloat list never holds a part Windows needs, and mail, chat and music are not chosen by themselves', () => {
+  const list = require('../src/builtin'); for (const a of list) assert.ok([2, 3].includes(a.level), a.name);
+  assert.ok(!list.some((a) => /WindowsStore|SecHealth|Photos|Calculator|Notepad|WindowsCamera|WindowsTerminal|DesktopAppInstaller|VCLibs|Edge/i.test(a.id)));
+  for (const n of ['WhatsApp', 'Spotify', 'Outlook (new)', 'Phone Link', 'Movies & TV']) assert.equal(list.find((a) => a.name === n).level, 3, n);
 });

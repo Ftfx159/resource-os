@@ -1,6 +1,7 @@
-const { app, BrowserWindow, ipcMain, shell, Menu, dialog, Notification, powerMonitor } = require('electron');
+const { app, BrowserWindow, nativeTheme, ipcMain, shell, Menu, dialog, Notification, powerMonitor } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const os = require('node:os');
 const { pathToFileURL } = require('node:url');
 const checks = require('./checks');
 const write = require('./save');
@@ -11,7 +12,7 @@ const { checkup, report } = require('./checkup');
 const changes = require('./changes')(app.getPath('userData'));
 const { check } = require('./filecheck');
 const insight = require('./insight'), move = require('./move');
-const privacy = require('./privacy'), updates = require('./updates'), files = require('./files');
+const debloat = require('./debloat'), privacy = require('./privacy'), updates = require('./updates'), files = require('./files');
 let found = null; // the last file search; only files from it can be shown or moved
 // A copy started from the source code can look but not change, unless a test says so
 const CAN_CHANGE = app.isPackaged || process.env.ROS_CHANGES === '1';
@@ -27,18 +28,27 @@ const bar = (d) => { if (Date.now() - spoke > 80) { spoke = Date.now(); tell('pr
 handle('junkSize', async (id) => (sizes[id] = await checks.junkSize(id)));
 handle('stop', () => { stop = true; });
 for (const n of ['pc', 'junk', 'startup', 'apps', 'builtin', 'space', 'spaceSize']) handle(n, (...a) => checks[n](...a));
-for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'undo']) handle('do:' + n, async (...a) => {
+for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'debloat', 'keep', 'undo']) handle('do:' + n, async (...a) => {
   if (!CAN_CHANGE) return { error: 'This is a test copy, so nothing on this PC was changed.' };
   try {
     stop = false; spoke = 0; let moved = 0;
     const bin = async (p) => { await shell.trashItem(p); bar({ files: ++moved, part: moved / a[0].length }); };
-    const done = await (n === 'install' ? actions.install(kit, a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'trash' ? actions.trash(found, a[0], bin) : n === 'clean' ? actions.clean(a[0], { sizes, report: bar, stopped: () => stop }) : actions[n](...a));
+    const done = await (n === 'install' ? actions.install(kit, a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'trash' ? actions.trash(found, a[0], bin) : n === 'clean' ? actions.clean(a[0], { sizes, report: bar, stopped: () => stop }) : n === 'debloat' || n === 'undo' ? actions[n](a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : actions[n](...a));
     if (n === 'trash' && found) { const gone = new Set(done.gone); found = { ...found, big: found.big.filter((f) => !gone.has(f.path)), groups: found.groups.map((g) => g.filter((f) => !gone.has(f.path))).filter((g) => g.length > 1) }; }
     if (done?.store) await shell.openExternal('ms-windows-store://pdp/?ProductId=' + done.store);
     return { done };
   } catch (e) { return { error: e.message }; }
 });
 handle('privacy', () => privacy.list(checks.readPc));
+handle('debloat', () => debloat.look(timeline));
+// Numbers for the moving graphs. They cost almost nothing: Windows counts them anyway.
+handle('live', () => ({ cores: os.cpus().map(({ times: t }) => [t.idle, t.user + t.nice + t.sys + t.idle + t.irq]), memTotal: os.totalmem(), memUsed: os.totalmem() - os.freemem() }));
+handle('busy', async () => (await checks.readPc('busy'))[0]);
+// Light, dark, or the same as Windows
+const LOOKS = ['system', 'light', 'dark'], LOOK = path.join(app.getPath('userData'), 'look.json');
+const paint = () => { const dark = nativeTheme.shouldUseDarkColors; for (const w of BrowserWindow.getAllWindows()) { w.setTitleBarOverlay({ color: dark ? '#0b1220' : '#f3f6fc', symbolColor: dark ? '#cbd5e1' : '#334155', height: 40 }); w.setBackgroundColor(dark ? '#0b1220' : '#f3f6fc'); } };
+nativeTheme.on('updated', paint);
+handle('look', async (to) => { if (LOOKS.includes(to)) { nativeTheme.themeSource = to; await write(LOOK, { look: to }); } return nativeTheme.themeSource; });
 handle('updates', () => updates.list());
 for (const n of ['access', 'network', 'win11']) handle(n, () => insight[n]());
 // The list of programs for a new PC: only names from a file the person opened can be installed
@@ -109,9 +119,9 @@ handle('open', (url) => { const u = store.https(url); if (u) return shell.openEx
 
 function open() {
   const w = new BrowserWindow({
-    width: 1240, height: 800, minWidth: 900, minHeight: 600, show: false, backgroundColor: '#f3f6fc', title: 'Resource OS',
+    width: 1240, height: 800, minWidth: 900, minHeight: 600, show: false, backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b1220' : '#f3f6fc', title: 'Resource OS',
     icon: path.join(__dirname, '..', 'build', 'icon.ico'),
-    titleBarStyle: 'hidden', titleBarOverlay: { color: '#f3f6fc', symbolColor: '#334155', height: 40 },
+    titleBarStyle: 'hidden', titleBarOverlay: { color: nativeTheme.shouldUseDarkColors ? '#0b1220' : '#f3f6fc', symbolColor: nativeTheme.shouldUseDarkColors ? '#cbd5e1' : '#334155', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -126,7 +136,7 @@ app.setAppUserModelId('com.ftfxtechsolutions.resourceos.desktop'); // Windows sh
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', front);
-  app.whenReady().then(() => { Menu.setApplicationMenu(null); open(); setTimeout(() => changes.start().catch(() => {}), 15000);
+  app.whenReady().then(async () => { try { const { look } = JSON.parse(await fs.readFile(LOOK, 'utf8')); if (LOOKS.includes(look)) nativeTheme.themeSource = look; } catch { /* not chosen yet: the same as Windows */ } Menu.setApplicationMenu(null); open(); setTimeout(() => changes.start().catch(() => {}), 15000);
     fs.readdir(NEW).then((l) => l.forEach((f) => { const v = /^Resource-OS-Setup-(\d+\.\d+\.\d+)\.exe/.exec(f); if (v && !updates.newer(v[1], VERSION)) fs.rm(path.join(NEW, f), { force: true }).catch(() => {}); }), () => {}); // installers that are no longer needed
     const again = () => look().catch(() => {}); setTimeout(again, 4000); setInterval(again, 3 * 3600000); powerMonitor.on('resume', () => setTimeout(again, 20000)); });
   app.on('window-all-closed', () => app.quit());

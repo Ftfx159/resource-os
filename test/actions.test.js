@@ -71,3 +71,8 @@ test('the privacy script takes only its own switches and plain numbers', { skip 
   for (const v of ['nothing=0', 'adid=0,0', 'adid=0;nothing=1']) assert.match(JSON.parse(change('-What', 'privacy', '-Set', v)).error, /not one of the switches/, v);
   for (const v of ['adid=0 ;calc', 'adid=$(calc)', 'adid', '']) assert.throws(() => change('-What', 'privacy', '-Set', v), undefined, v);
 });
+test('Debloat refuses anything that is not on its lists', { skip }, async () => {
+  const act = require('../src/actions')(history(tmp()));
+  await assert.rejects(act.debloat(), /Nothing was chosen/); await assert.rejects(act.debloat({ apps: ['Microsoft.WindowsStore_8wekyb3d8bbwe', '*'], switches: [] }), /Nothing was chosen/); await assert.rejects(act.keep(['*']), /Nothing was chosen/);
+  const r = await act.debloat({ switches: ['nothing'] }); assert.equal(r.id, undefined); assert.equal(r.switches.length + r.apps.length, 0);
+});

@@ -50,6 +50,30 @@ async function cleanFolder(root, olderThan = 0, step = () => false) {
   return r;
 }
 
+const NOTHING = 'There is nothing to change.';
+// Changes the switches and looks afterwards what really changed. `done` keeps what was there before.
+async function flip(ids, off) {
+  const now = (await privacy.list(checks.readPc)).filter((s) => Array.isArray(ids) && ids.includes(s.id) && s.on === Boolean(off));
+  if (!now.length) throw new Error(NOTHING);
+  await changePc('-What', 'privacy', '-Set', now.map((s) => `${s.id}=${privacy.LIST.find((x) => x.id === s.id).set.map((v) => v[off ? 2 : 3]).join(',')}`).join(';'));
+  const after = Object.fromEntries((await privacy.list(checks.readPc)).map((s) => [s.id, s])), done = {}, failed = [];
+  for (const s of now) { if (after[s.id].on === Boolean(off)) failed.push(s.name); if (String(after[s.id].values) !== String(s.values)) done[s.id] = s.values; } // half-made changes can be undone too
+  return { done, failed, names: now.filter((s) => done[s.id]).map((s) => s.name) };
+}
+async function setBack(old) {
+  if (!Object.keys(old).length) return;
+  await changePc('-What', 'privacy', '-Set', Object.entries(old).map(([k, v]) => `${k}=${v.map((n) => n ?? 'x').join(',')}`).join(';'));
+  if ((await privacy.list(checks.readPc)).some((s) => old[s.id] && String(s.values) !== String(old[s.id]))) throw new Error('Windows did not allow all of this. Some settings may still be changed.');
+}
+// Puts Windows apps back. Answers with the first one Windows kept no copy of; its Store page is opened then.
+async function appsBack(ids, report = () => {}) {
+  const list = ids.map((id) => BUILTIN.find((x) => x.id === id)); if (list.includes(undefined)) throw new Error('This change cannot be undone here.');
+  const have = async () => new Set((await checks.builtin()).map((x) => x.id)); let now = await have(), n = 0;
+  for (const a of list) { report({ step: ++n, steps: list.length, name: a.name, part: (n - 1) / list.length }); if (!now.has(a.id)) await changePc('-What', 'restorebuiltin', '-Family', a.id).catch(() => {}); }
+  now = await have(); const left = list.filter((a) => !now.has(a.id));
+  return left.length ? { store: left[0].store, name: left[0].name, left: left.length } : null;
+}
+
 module.exports = (timeline) => ({
   // `sizes` is what was counted on the page, so the bar can show how far it really is
   async clean(ids, { sizes = {}, report = () => {}, stopped = () => false } = {}) {
@@ -90,15 +114,28 @@ module.exports = (timeline) => ({
   },
   // Switches ad and privacy settings off or on; what was there before is kept for Undo
   async privacy(ids, off) {
-    const now = (await privacy.list(checks.readPc)).filter((s) => Array.isArray(ids) && ids.includes(s.id) && s.on === Boolean(off));
-    if (!now.length) throw new Error('There is nothing to change.');
-    await changePc('-What', 'privacy', '-Set', now.map((s) => `${s.id}=${privacy.LIST.find((x) => x.id === s.id).set.map((v) => v[off ? 2 : 3]).join(',')}`).join(';'));
-    const after = Object.fromEntries((await privacy.list(checks.readPc)).map((s) => [s.id, s])), done = {}, failed = [];
-    for (const s of now) { if (after[s.id].on === Boolean(off)) failed.push(s.name); if (String(after[s.id].values) !== String(s.values)) done[s.id] = s.values; } // half-made changes can be undone too
-    const names = now.filter((s) => done[s.id]).map((s) => s.name);
+    const { names, failed, done } = await flip(ids, off);
     if (!Object.keys(done).length) throw new Error('Windows did not allow this change.');
     await timeline.add({ kind: 'privacy', title: `Switched ${off ? 'off' : 'on'}: ${names.length > 2 ? `${names.length} Windows ad and privacy settings` : names.join(', ')}`, undo: { privacy: done } });
     return { names, failed };
+  },
+  // Many extras in one go, written down as one change, so one Undo brings everything back
+  async debloat({ switches = [], apps = [] } = {}, { report = () => {}, stopped = () => false } = {}) {
+    const todo = (await checks.builtin()).filter((a) => Array.isArray(apps) && apps.includes(a.id)), some = Array.isArray(switches) && switches.length > 0, steps = todo.length + (some ? 1 : 0), gone = [], failed = [];
+    if (!steps) throw new Error('Nothing was chosen.');
+    let step = 0, set = { names: [], done: {} };
+    const at = (name) => report({ step: ++step, steps, name, part: (step - 1) / steps }), write = () => timeline.add({ kind: 'debloat', title: `Debloated Windows: ${[set.names.length && `${set.names.length} setting${set.names.length === 1 ? '' : 's'}`, gone.length && `${gone.length} app${gone.length === 1 ? '' : 's'}`].filter(Boolean).join(' and ')}`, detail: [...set.names, ...gone.map((a) => a.name)].join(', '), undo: { debloat: { privacy: set.done, apps: gone.map((a) => a.id) } } });
+    if (some) { at('Ad and tracking settings'); try { set = await flip(switches, true); failed.push(...set.failed); } catch (e) { failed.push(e.message === NOTHING ? 'Settings (already off)' : 'Settings'); } }
+    for (const a of todo) { if (stopped()) break; at(a.name); try { await changePc('-What', 'removebuiltin', '-Family', a.id); gone.push(a); } catch { failed.push(a.name); } }
+    const still = new Set((await checks.builtin()).map((a) => a.id));
+    for (const a of [...gone]) if (still.has(a.id)) { gone.splice(gone.indexOf(a), 1); failed.push(a.name); }
+    const entry = Object.keys(set.done).length || gone.length ? await write() : null;
+    return { id: entry?.id, switches: set.names, apps: gone.map((a) => a.name), failed, stopped: stopped() };
+  },
+  // The person likes what came back, so the app stops mentioning it
+  async keep(ids) {
+    const names = [...privacy.LIST, ...BUILTIN].filter((x) => Array.isArray(ids) && ids.includes(x.id)); if (!names.length) throw new Error('Nothing was chosen.');
+    return timeline.add({ kind: 'keep', title: `Kept: ${names.map((x) => x.name).join(', ')}`, keep: names.map((x) => x.id) });
   },
   async update(id) { const a = await updates.update(id); return timeline.add({ kind: 'update', title: `Updated ${a.name}`, version: a.next }); },
   // Installs programs from an opened list, one after the other. Stop works between two programs, never in the middle of one.
@@ -115,20 +152,12 @@ module.exports = (timeline) => ({
     return r;
   },
   // Gives `{ store }` when Windows kept no copy of an app, so it has to come from its Microsoft Store page
-  async undo(id) {
+  async undo(id, { report = () => {} } = {}) {
     const e = (await timeline.list()).find((x) => x.id === id);
     if (!e?.undo || e.undone) throw new Error('This change cannot be undone here.');
-    if (e.undo.builtin) {
-      const a = BUILTIN.find((x) => x.id === e.undo.builtin), back = async () => (await checks.builtin()).some((x) => x.id === a.id);
-      if (!a) throw new Error('This change cannot be undone here.');
-      if (!(await back())) { await changePc('-What', 'restorebuiltin', '-Family', a.id).catch(() => {}); if (!(await back())) return { store: a.store, name: a.name }; }
-      return timeline.undone(id);
-    }
-    if (e.undo.privacy) {
-      const old = e.undo.privacy; await changePc('-What', 'privacy', '-Set', Object.entries(old).map(([k, v]) => `${k}=${v.map((n) => n ?? 'x').join(',')}`).join(';'));
-      if ((await privacy.list(checks.readPc)).some((s) => old[s.id] && String(s.values) !== String(old[s.id]))) throw new Error('Windows did not allow all of this. Some settings may still be changed.');
-      return timeline.undone(id);
-    }
+    if (e.undo.builtin) return (await appsBack([e.undo.builtin])) || timeline.undone(id);
+    if (e.undo.debloat) { await setBack(e.undo.debloat.privacy); return (await appsBack(e.undo.debloat.apps, report)) || timeline.undone(id); }
+    if (e.undo.privacy) { await setBack(e.undo.privacy); return timeline.undone(id); }
     const x = (await checks.startup()).find((s) => s.id === e.undo.startup);
     if (!x) throw new Error('That program is no longer in the startup list.');
     await changePc('-What', 'startup', '-Name64', b64(x.key), '-To', e.undo.on ? 'on' : 'off');

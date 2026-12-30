@@ -10,6 +10,7 @@ function h(tag, props = {}, ...kids) {
   e.append(...kids.flat().filter((k) => k != null && k !== false)); return e;
 }
 const ICON = {
+  debloat: 'M4 20l9-9M13 11l3 3M11 13l3 3M14 4l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1zM20 11l.7 1.800 1.800.7-1.800.7-.7 1.800-.7-1.800-1.800-.7 1.800-.7z', live: 'M3 17l4-6 4 4 4-9 3 6h3M3 21h18',
   camera: 'M3 7h12v10H3zM15 11l6-3v8l-6-3', online: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18', move: 'M3 5h11v8H3zM6 17h5M17 9h4v11h-8v-3M8.500 13v4', fit: 'M12 3l7 3v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6zM9 12l2 2 4-4', search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16 16l5 5',
   home: 'M3 11l9-8 9 8M5 10v10h14V10', store: 'M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3', clean: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   start: 'M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0', apps: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', windows: 'M4 5h16v14H4zM4 9h16M9 13l6 3M15 13l-6 3', checkup: 'M3 12h4l3-7 4 14 3-7h4', changes: 'M4 8h13l-4-4M20 16H7l4 4', file: 'M6 3h8l4 4v14H6zM14 3v4h4M9 14l2 2 4-4', privacy: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z', updates: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5', files: 'M8 3h12v13H8zM4 8v13h12', space: 'M12 3a9 9 0 1 0 9 9h-9zM16 3.6A9 9 0 0 1 20.4 8H16z', time: 'M4 12a8 8 0 1 1 2.5 5.8M4 12V7M4 12h5M12 8v4l3 2', tick: 'M5 12.5l4.5 4.5L19 7.5', about: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 11v5M12 8v.01', memory: 'M4 7h16v10H4zM8 17v3M12 17v3M16 17v3M8 11h8', chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
@@ -53,6 +54,12 @@ async function act(btn, busy, run, forget) {
   if (r.error) { await say('This was not finished', r.error); return null; }
   return r.done;
 }
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+// A number that counts up to its real value
+function roll(el, to, say2 = String) { if (calm()) { el.textContent = say2(to); return; } const t0 = performance.now(), f = (t) => { const p = Math.min(1, (t - t0) / 700); el.textContent = say2(Math.round(to * (1 - (1 - p) ** 3))); if (p < 1 && el.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+// A short, quiet sparkle around the ring when a big job is finished
+function burst(el) { if (calm()) return; for (let i = 0; i < 14; i++) { const d = h('i', { class: 'spark s' + (i % 4), 'aria-hidden': 'true' }), a = i / 14 * 2 * Math.PI, r = 92 + (i % 3) * 14; el.append(d); d.animate([{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(1)`, opacity: 0 }], { duration: 900 + (i % 4) * 90, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => d.remove(); } }
+const fromStore = (r) => say('Install it from the Microsoft Store', `Windows kept no copy of ${r.name}, so its free Store page was opened. After you install it there, press Undo again${r.left > 1 ? ` for the next one (${r.left - 1} more)` : ' to mark this as done'}.`);
 const head = (title, text, extra) => h('div', { class: 'head' }, h('div', {}, h('h1', {}, title), h('p', {}, text)), extra);
 const empty = (title, text) => h('div', { class: 'empty' }, h('h2', {}, title), h('p', {}, text));
 const meter = (part, warn) => h('div', { class: 'meter' + (warn ? ' warn' : '') }, h('i', { style: `width:${Math.min(100, Math.max(1, part * 100))}%` }));
@@ -66,21 +73,75 @@ const PAGES = {
     m.append(head('Your PC', 'A quick look at this PC. Checking changes nothing.'));
     const p = await get('pc'), used = p.diskTotal - p.diskFree, days = Math.floor(p.uptime / 86400), hrs = Math.floor(p.uptime / 3600) % 24, full = used / p.diskTotal;
     const r = ring(`${Math.round(full * 100)}%`, `of ${p.drive} used`), title = h('h2', {}, `${size(p.diskFree)} free on ${p.drive}`), text = h('p', { role: 'status' }, 'Looking for files that are safe to remove'), clean = h('button', { class: 'btn', onclick: () => show('clean') }, 'Review and clean');
-    r.set(0); setTimeout(() => r.set(full), 60);
+    r.set(0); setTimeout(() => { r.set(full); roll(r.querySelector('b'), Math.round(full * 100), (n) => `${n}%`); }, 60);
+    const quiet = h('button', { class: 'band', onclick: () => show('debloat') }, icon('debloat'), h('span', {}, h('b', {}, 'Debloat Windows'), h('small', { role: 'status' }, 'Looking for ads, tracking and apps you never asked for')), h('span', { class: 'go', 'aria-hidden': 'true' }, 'Open'));
+    window.ros.debloat().then((d) => { const n = d.switches.filter((x) => x.on).length + d.apps.length, back = d.back.switches.length + d.back.apps.length; quiet.classList.toggle('care', back > 0); quiet.querySelector('small').textContent = back ? `${count(back, 'thing')} you cleared came back. Have a look.` : n ? `${count(n, 'extra')} found: ads, tracking and apps you may not need.` : 'All clear. No extras are left on this PC.'; }, () => { quiet.querySelector('small').textContent = 'Ads, tracking and extra apps, cleared in one go.'; });
     const stat = (ic, label, big, bar, small) => h('section', { class: 'stat' }, h('span', {}, icon(ic), label), h('b', {}, big), bar, h('small', {}, small)), on = h('b', {}, 'Checking'), onNote = h('small', {}, ' ');
     m.append(h('section', { class: 'hero' }, r, h('div', { class: 'body' }, title, text, h('div', { class: 'acts' }, clean, h('button', { class: 'btn alt', onclick: () => show('checkup') }, 'Check this PC')))),
-      h('div', { class: 'stats' }, stat('memory', 'Memory in use', `${Math.round(p.memUsed / p.memTotal * 100)}%`, meter(p.memUsed / p.memTotal), `${size(p.memUsed)} of ${size(p.memTotal)}`),
+      quiet, h('div', { class: 'stats' }, stat('memory', 'Memory in use', `${Math.round(p.memUsed / p.memTotal * 100)}%`, meter(p.memUsed / p.memTotal), `${size(p.memUsed)} of ${size(p.memTotal)}`),
         h('section', { class: 'stat' }, h('span', {}, icon('start'), 'Start with Windows'), on, onNote), stat('time', 'Running for', days ? count(days, 'day') : hrs ? count(hrs, 'hour') : 'Under 1 hour', null, days ? `and ${count(hrs, 'hour')}` : 'since the last restart')));
     const go = (id, ic, t, d) => h('button', { class: 'tile', onclick: () => show(id) }, icon(ic), h('span', {}, h('b', {}, t), h('small', {}, d)));
     m.append(h('div', { class: 'sec' }, h('h2', {}, 'What would you like to do?')), h('div', { class: 'tiles' },
       go('checkup', 'checkup', 'Why is this PC slow?', 'A plain answer, with what to do.'), go('updates', 'updates', 'Update your programs', 'Newer, safer versions in one place.'), go('file', 'file', 'Check a download', 'See who made it before you open it.'),
-      go('files', 'files', 'Find large files', 'And exact copies you can let go.'), go('startup', 'start', 'Start faster', 'Choose what opens by itself.'), go('store', 'store', 'Find free software', '12 categories, official sources.'),
+      go('live', 'live', 'See it live', 'Moving graphs of what is busy.'), go('files', 'files', 'Find large files', 'And exact copies you can let go.'), go('store', 'store', 'Find free software', '12 categories, official sources.'),
       go('access', 'camera', 'Who used the camera?', 'And the microphone and location.'), go('network', 'online', 'Who is on the internet?', 'Programs connected right now.'), go('move', 'move', 'Move to a new PC', 'Take your list of programs along.')));
     m.append(h('div', { class: 'sec' }, h('h2', {}, 'About this PC')), h('div', { class: 'list' },
       ...[['windows', 'Windows', `${p.windows} (${p.build})`], ['chip', 'Processor', `${p.cpu}, ${p.cores} threads`]].map(([ic, a, b]) => h('div', { class: 'row' }, icon(ic), h('div', { class: 't' }, h('h3', {}, a)), h('span', {}, b)))));
     const free = async () => { const safe = (await get('junk')).filter((g) => g.safe), all = await Promise.all(safe.map((g) => get('junkSize', g.id).catch(() => null))), b = all.reduce((a, x) => a + (x?.bytes || 0), 0); text.textContent = b > 1e6 ? `${all.some((x) => x && !x.complete) ? 'More than ' : ''}${size(b)} of old temporary files and error reports can be removed safely.` : 'There is almost nothing to clean up. Well kept.'; };
     const [s] = await Promise.all([get('startup'), free()]), n = s.filter((x) => x.enabled).length;
     on.textContent = count(n, 'program'); onNote.textContent = `${s.length - n} switched off`;
+  }],
+  debloat: ['Debloat Windows', async (m) => {
+    const box = h('div', {}), btn = h('button', { class: 'btn', disabled: true, onclick: () => go() }, 'Looking');
+    m.append(head('Debloat Windows', 'Switch off ads and tracking and remove apps you never asked for, in one go. One Undo puts them back.', btn), box); box.append(loader('Looking at this Windows'));
+    const d = await window.ros.debloat(), on = d.switches.filter((s) => s.on), offs = d.switches.length - on.length, pick = new Map(), todo = on.length + d.apps.length;
+    const LV = [[1, 'Light', 'Ads, tips and tracking off. No app is removed.'], [2, 'Recommended', 'Light, plus advert apps and a few safer settings.'], [3, 'Everything', 'All of it. Look through the list first.']];
+    const chosen = (l) => l.filter((x) => pick.get(x.id)?.checked), total = () => { const a = chosen(on).length, b = chosen(d.apps).length; btn.disabled = !(a + b); btn.textContent = a + b ? `Debloat ${count(a + b, 'item')}` : 'Nothing chosen'; };
+    const r = ring('0%', 'quiet'), share = offs / d.switches.length;
+    const cards = h('div', { class: 'levels', role: 'radiogroup', 'aria-label': 'How much to clear' }, LV.map(([n, t, x]) => { const c = h('input', { type: 'radio', name: 'level', value: String(n), onchange: () => level(n) }), k = h('small', { class: 'cnt' }, count([...on, ...d.apps].filter((i) => i.level <= n).length, 'item')); return h('label', { class: 'level' }, c, h('b', {}, t), h('span', {}, x), k); }));
+    const level = (n) => { for (const x of [...on, ...d.apps]) pick.get(x.id).checked = x.level <= n; total(); };
+    const line = (x, text) => { const c = h('input', { type: 'checkbox', onchange: () => { cards.querySelectorAll('input').forEach((i) => { i.checked = false; }); total(); } }); pick.set(x.id, c); return h('label', { class: 'row wrap' }, c, h('div', { class: 't' }, h('h3', {}, x.name), h('p', {}, text))); };
+    const part = (title, list, f) => list.length && [h('div', { class: 'sec' }, h('h2', {}, `${title} (${list.length})`)), h('div', { class: 'list' }, list.map(f))], group = (g) => on.filter((s) => s.group === g);
+    const lists = [part('Ads and suggestions', group('ads'), (s) => line(s, s.text)), part('Tracking', group('track'), (s) => line(s, s.text)), part('Comfort and speed', group('calm'), (s) => line(s, s.text)), part('Extra apps', d.apps, (a) => line(a, a.what))].filter(Boolean).flat();
+    const again2 = [...d.back.switches, ...d.back.apps];
+    const banner = again2.length && h('section', { class: 'verdict care' }, h('h2', {}, `${count(again2.length, 'thing')} came back`), h('p', {}, `${again2.map((x) => x.name).join(', ')}. You switched ${again2.length === 1 ? 'this' : 'these'} off or removed ${again2.length === 1 ? 'it' : 'them'} before. A Windows update often puts things back.`),
+      h('div', { class: 'acts', style: 'margin-top:16px' }, h('button', { class: 'btn', onclick: () => { for (const [id, c] of pick) c.checked = again2.some((x) => x.id === id); cards.querySelectorAll('input').forEach((i) => { i.checked = false; }); total(); go(); } }, 'Clear them again'), h('button', { class: 'btn alt', onclick: async (e) => { if (await act(e.target, 'Saving', () => window.ros.keep(again2.map((x) => x.id)), ['timeline'])) again('debloat'); } }, 'Keep them')));
+    box.replaceChildren(...[banner, h('section', { class: 'hero' }, r, h('div', { class: 'body' }, h('h2', {}, todo ? `${count(todo, 'extra')} found on this PC` : 'Nothing left to clear'), h('p', {}, `${offs} of ${d.switches.length} settings are already off. ${d.apps.length ? `${count(d.apps.length, 'extra app')} can be removed.` : 'No extra apps are installed for you.'}`), todo > 0 && cards)), ...lists,
+      h('p', { class: 'net', style: 'padding:14px 0' }, 'Security, updates, the Microsoft Store and parts Windows needs are never touched. Undo puts settings and apps back, but not what was saved only inside a removed app.')].filter(Boolean));
+    r.set(0); setTimeout(() => { r.set(share); roll(r.querySelector('b'), Math.round(share * 100), (n) => `${n}%`); }, 60);
+    if (todo) { const c = cards.querySelectorAll('input')[1]; c.checked = true; level(2); } else { btn.textContent = 'All clear'; }
+    const go = async () => {
+      const a = chosen(on), b = chosen(d.apps); if (!(a.length + b.length)) return;
+      const text = [a.length && `${count(a.length, 'setting')} will be switched off.`, b.length && `These apps are removed for you: ${b.map((x) => x.name).join(', ')}. What is saved only inside them is deleted and does not come back with Undo.`].filter(Boolean).join(' ');
+      if (!(await say('Clear these extras?', text, 'Debloat'))) return;
+      const j = job('Clearing the extras', () => window.ros.stop()), off = window.ros.on('progress', (p) => { if (p.steps) j.at(p.part, p.name, `Step ${p.step} of ${p.steps}`); }); btn.hidden = true; box.replaceChildren(j); j.at(0, 'Getting ready', '');
+      const x = await act(btn, 'Working', () => window.ros.runDebloat({ switches: a.map((s) => s.id), apps: b.map((s) => s.id) }), ['builtin', 'privacy', 'pc', 'timeline']); off(); if (!x) return void again('debloat');
+      const n = x.switches.length + x.apps.length, undo = x.id && h('button', { class: 'btn alt', onclick: async () => { const u = await act(undo, 'Undoing', () => window.ros.undo(x.id), ['builtin', 'privacy', 'pc', 'timeline']); if (!u) return; if (u.store) await fromStore(u); show(u.store ? 'time' : 'debloat'); } }, 'Undo everything');
+      j.done(n ? `${count(n, 'extra')} cleared` : 'Nothing was changed', `${x.stopped ? 'You stopped it early. ' : ''}${[x.switches.length && `${count(x.switches.length, 'setting')} off`, x.apps.length && `${count(x.apps.length, 'app')} removed`].filter(Boolean).join(', ')}${n ? '. ' : ''}${x.failed.length ? `Windows did not allow: ${x.failed.join(', ')}. ` : ''}${n ? 'Some changes show after you sign in again.' : ''}`, h('button', { class: 'btn', onclick: () => show('home') }, 'Back to Home'), undo); if (n) burst(j.querySelector('.ring'));
+    };
+  }],
+  live: ['Live view', async (m) => {
+    let run = true, last = null; const MAX = 60, stopBtn = h('button', { class: 'btn alt', onclick: () => { run = !run; stopBtn.textContent = run ? 'Pause' : 'Go on'; last = null; } }, 'Pause');
+    m.append(head('Live view', 'What this PC is doing right now. The graphs show the last minute.', stopBtn));
+    const chart = (cls, ic, label) => {
+      const s = document.createElementNS(SVG, 'svg'), g = document.createElementNS(SVG, 'g'), area = document.createElementNS(SVG, 'path'), line = document.createElementNS(SVG, 'path'), v = [], big = h('b', {}, 'Starting'), small = h('small', {}, ' ');
+      s.setAttribute('viewBox', '0 0 580 120'); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('aria-hidden', 'true'); for (const y of [30, 60, 90]) { const l = document.createElementNS(SVG, 'path'); l.setAttribute('d', `M0 ${y}H600`); l.setAttribute('class', 'gridl'); s.append(l); } area.setAttribute('class', 'area'); line.setAttribute('class', 'line'); g.append(area, line); s.append(g);
+      return { el: h('section', { class: 'chart ' + cls }, h('div', { class: 'top' }, h('span', {}, icon(ic), label), h('div', {}, big, small)), s), add(part, text, note) {
+        v.push(part); if (v.length > MAX + 1) v.shift(); big.textContent = text; small.textContent = note; const x0 = 590 - (v.length - 1) * 10, p = v.map((n, i) => `${x0 + i * 10} ${(116 - n * 110).toFixed(1)}`).join('L');
+        line.setAttribute('d', `M${p}`); area.setAttribute('d', `M${x0} 120L${p}L590 120Z`); if (!calm()) g.animate([{ transform: 'translateX(10px)' }, { transform: 'none' }], { duration: 1000, easing: 'linear' });
+      } };
+    };
+    const cpu = chart('blue', 'chip', 'Processor'), mem = chart('green', 'memory', 'Memory'), cores = h('div', { class: 'cores', 'aria-hidden': 'true' }), top = h('div', { class: 'list' }, h('div', { class: 'row' }, 'Looking at the programs')), note = h('p', { class: 'found' }, '');
+    m.append(cpu.el, mem.el, h('div', { class: 'sec', style: 'margin-top:28px' }, h('h2', {}, 'Each processor thread'), note), cores, h('div', { class: 'sec', style: 'margin-top:28px' }, h('h2', {}, 'Busiest programs')), top);
+    const tick = async () => {
+      const n = await window.ros.live(); if (!run) return; const was = last; last = n; if (!was) return;
+      const use = n.cores.map(([i, t], k) => { const a = t - was.cores[k][1]; return a > 0 ? Math.min(1, Math.max(0, 1 - (i - was.cores[k][0]) / a)) : 0; }), all = use.reduce((a, b) => a + b, 0) / use.length;
+      cpu.add(all, `${Math.round(all * 100)}%`, all > .85 ? 'very busy' : all > .4 ? 'working' : 'calm'); mem.add(n.memUsed / n.memTotal, `${Math.round(n.memUsed / n.memTotal * 100)}%`, `${size(n.memUsed)} of ${size(n.memTotal)}`);
+      if (cores.children.length !== use.length) cores.replaceChildren(...use.map(() => h('div', { class: 'core' }, h('i', {})))); use.forEach((u, k) => { cores.children[k].firstChild.style.transform = `scaleY(${Math.max(.03, u)})`; }); note.textContent = `${use.filter((u) => u > .5).length} of ${use.length} busy`;
+    };
+    const programs = async () => { if (!run) return; const b = await window.ros.busy(), seen = new Map(); for (const p of [...b.cpu, ...b.memory]) seen.set(p.name, { ...seen.get(p.name), ...p }); top.replaceChildren(...[...seen.values()].slice(0, 7).map((p) => h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, p.name)), h('div', { class: 'n' }, `${Math.round(p.cpu)}%`, h('small', {}, size(p.bytes)))))); };
+    await tick(); setTimeout(() => tick().catch(() => {}), 400); const a = setInterval(() => { if (!m.isConnected) return clearInterval(a); if (!document.hidden) tick().catch(() => {}); }, 1000), b = setInterval(() => { if (!m.isConnected) return clearInterval(b); if (!document.hidden) programs().catch(() => {}); }, 15000);
+    programs().catch(() => top.replaceChildren(h('div', { class: 'row' }, 'The programs could not be read.')));
   }],
   store: ['Store', async (m) => {
     const box = h('input', { class: 'search', type: 'search', placeholder: 'Search every category', 'aria-label': 'Search every category' });
@@ -309,9 +370,9 @@ const PAGES = {
   time: ['Undo timeline', async (m) => {
     m.append(head('Undo timeline', 'Every change this app makes is listed here. Changes that can be put back have an Undo button.'));
     const list = await get('timeline');
-    const detail = (e) => [new Date(e.when).toLocaleString(), e.kind === 'clean' && `${size(e.bytes)} removed, free space ${size(e.before)} to ${size(e.after)}`, e.kind === 'trash' && `${size(e.bytes)}, can be put back from the Recycle Bin`, !e.undo && e.kind !== 'trash' && 'Cannot be undone here'].filter(Boolean).join(' · ');
-    if (list.length) return void m.append(h('div', { class: 'list' }, list.map((e) => h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, e.title), h('p', {}, detail(e))),
-      e.undone ? h('span', { class: 'off' }, 'Undone') : e.undo && h('button', { class: 'btn alt', 'aria-label': `Undo: ${e.title}`, onclick: async (ev) => { const r = await act(ev.target, 'Undoing', () => window.ros.undo(e.id), ['startup', 'builtin', 'privacy', 'timeline']); if (r?.store) await say('Install it from the Microsoft Store', `Windows kept no copy of ${r.name}, so its free Store page was opened. After you install it there, press Undo again to mark this as done.`); if (r) again('time'); } }, 'Undo')))));
+    const detail = (e) => [new Date(e.when).toLocaleString(), e.kind === 'clean' && `${size(e.bytes)} removed, free space ${size(e.before)} to ${size(e.after)}`, e.kind === 'trash' && `${size(e.bytes)}, can be put back from the Recycle Bin`, e.kind === 'debloat' && e.detail, !e.undo && !['trash', 'keep'].includes(e.kind) && 'Cannot be undone here'].filter(Boolean).join(' · ');
+    if (list.length) return void m.append(h('div', { class: 'list' }, list.map((e) => h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, e.title), h('p', { title: detail(e) }, detail(e))),
+      e.undone ? h('span', { class: 'off' }, 'Undone') : e.undo && h('button', { class: 'btn alt', 'aria-label': `Undo: ${e.title}`, onclick: async (ev) => { const r = await act(ev.target, 'Undoing', () => window.ros.undo(e.id), ['startup', 'builtin', 'privacy', 'timeline']); if (r?.store) await fromStore(r); if (r) again('time'); } }, 'Undo')))));
     m.append(empty('No changes yet', 'When you switch something off or remove it, you will see what changed, when, and whether it can be undone.'));
   }],
   about: ['About and updates', async (m) => {
@@ -327,13 +388,15 @@ const PAGES = {
       j.done('The installer is open', 'The file was checked and is the official one. Follow its steps; this window closes by itself.');
     };
     draw(a.news);
+    const cur = await window.ros.look(), looks = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Look of the app', style: 'margin:0' }, [['system', 'Same as Windows'], ['light', 'Light'], ['dark', 'Dark']].map(([id, t]) => h('button', { 'data-look': id, 'aria-pressed': String(id === cur), onclick: async () => { const now = await window.ros.look(id); looks.childNodes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.look === now))); } }, t)));
+    m.append(h('div', { class: 'sec', style: 'margin-top:32px' }, h('h2', {}, 'Look')), h('div', { class: 'list' }, h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, 'Colours'), h('p', {}, 'Light, dark, or whatever Windows uses.')), looks)));
     m.append(h('div', { class: 'sec', style: 'margin-top:32px' }, h('h2', {}, 'Good to know')), h('div', { class: 'list' },
       h('div', { class: 'row wrap' }, h('div', { class: 't' }, h('h3', {}, 'Your privacy'), h('p', {}, 'No files, names or details of your PC are sent, and nothing is tracked. The app gets its lists from our website, Store pictures from the sites that own them, and updates from GitHub and Windows’ own updater.'))),
       link('Source code', 'See exactly how the app works, on GitHub.', 'code', 'Open'), link('Report a problem', 'Tell us what went wrong or what you would like.', 'problem', 'Open'), link('Website', 'ftfxtechsolutions.com/resource-os', 'page', 'Open')));
   }],
 };
-const NAV = [['', ['home', 'store']], ['Check', ['checkup', 'changes', 'file', 'access', 'network']], ['Tidy up', ['clean', 'files', 'updates', 'startup', 'privacy', 'apps', 'windows', 'space']], ['More', ['move', 'win11', 'time', 'about']]];
-const NAVICON = { access: 'camera', network: 'online', move: 'move', win11: 'fit', checkup: 'checkup', changes: 'changes', file: 'file', home: 'home', store: 'store', clean: 'clean', startup: 'start', apps: 'apps', windows: 'windows', space: 'space', time: 'time', files: 'files', updates: 'updates', privacy: 'privacy', about: 'about' };
+const NAV = [['', ['home', 'debloat', 'store']], ['Check', ['live', 'checkup', 'changes', 'file', 'access', 'network']], ['Tidy up', ['clean', 'files', 'updates', 'startup', 'privacy', 'apps', 'windows', 'space']], ['More', ['move', 'win11', 'time', 'about']]];
+const NAVICON = { debloat: 'debloat', live: 'live', access: 'camera', network: 'online', move: 'move', win11: 'fit', checkup: 'checkup', changes: 'changes', file: 'file', home: 'home', store: 'store', clean: 'clean', startup: 'start', apps: 'apps', windows: 'windows', space: 'space', time: 'time', files: 'files', updates: 'updates', privacy: 'privacy', about: 'about' };
 let turn = 0, here = '', storeCat = 'software', fileToCheck = null;
 // After a change: show the page afresh, but only if the person is still on it
 const again = (id) => { if (here === id) show(id); };
@@ -346,7 +409,7 @@ async function show(id) {
 $('#nav').append(...NAV.flatMap(([title, ids]) => [title && h('p', { class: 'navt' }, title), ...ids.map((id) => h('button', { 'data-id': id, onclick: () => show(id) }, icon(NAVICON[id]), PAGES[id][0]))]).filter(Boolean));
 show('home');
 // Find a tool: Ctrl+K from anywhere, then type what you want in your own words
-const WORDS = { home: 'start overview', store: 'download free software apps games', checkup: 'slow health test antivirus battery report', changes: 'new programs malware added removed', file: 'virus signature sha256 download genuine safe', access: 'camera microphone webcam location privacy spy', network: 'internet connections online wifi data', clean: 'temporary junk cache recycle bin free space', files: 'duplicates big large copies', updates: 'upgrade newer version winget', startup: 'boot faster autostart sign in', privacy: 'ads tracking telemetry suggestions', apps: 'uninstall remove program', windows: 'bloatware built-in remove', space: 'disk folder size full', move: 'backup transfer reinstall list new computer', win11: 'windows 11 upgrade tpm secure boot', time: 'undo history restore put back', about: 'version help update website github' };
+const WORDS = { debloat: 'bloatware ads tracking telemetry candy tiktok remove clean windows 10 11 copilot', live: 'graph cpu processor memory ram task manager monitor performance busy', home: 'start overview', store: 'download free software apps games', checkup: 'slow health test antivirus battery report', changes: 'new programs malware added removed', file: 'virus signature sha256 download genuine safe', access: 'camera microphone webcam location privacy spy', network: 'internet connections online wifi data', clean: 'temporary junk cache recycle bin free space', files: 'duplicates big large copies', updates: 'upgrade newer version winget', startup: 'boot faster autostart sign in', privacy: 'ads tracking telemetry suggestions', apps: 'uninstall remove program', windows: 'bloatware built-in remove', space: 'disk folder size full', move: 'backup transfer reinstall list new computer', win11: 'windows 11 upgrade tpm secure boot', time: 'undo history restore put back', about: 'version help update website github' };
 const J = $('#jump'), JQ = $('#jump-q'), JL = $('#jump-l'); let at = 0, hits = [];
 function jumpDraw() {
   const q = JQ.value.trim().toLowerCase().split(/\s+/).filter(Boolean), score = (id) => { const n = PAGES[id][0].toLowerCase(), t = n + ' ' + WORDS[id]; return q.every((w) => t.includes(w)) ? (n.startsWith(q[0] || '') ? 0 : n.includes(q[0] || '') ? 1 : 2) : 9; };

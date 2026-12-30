@@ -13,6 +13,8 @@
 ## What it does
 | | |
 |---|---|
+| **Debloat Windows** | Switches off ads, tips and tracking and removes extra apps in one go. Choose Light, Recommended or Everything, and change any tick. One Undo brings it back, and the app tells you when a Windows update puts something back. |
+| **Live view** | Moving graphs of the processor, each thread and memory, with the busiest programs. |
 | **Clean up** | Removes old temporary files, error reports and browser cache. You choose what goes, see live progress, and can stop at any time. |
 | **PC check-up** | Says in plain words why a PC may be slow: disk space, memory, startup programs, antivirus, updates, drives and battery. |
 | **Large and duplicate files** | Finds files over 100 MB and exact copies. What you choose goes to the Recycle Bin, and one copy always stays. |
@@ -25,6 +27,7 @@
 | **Internet use** | Lists the programs with an open connection right now, and who signed them. |
 | **Move to a new PC** | Saves the names of your programs in a small file and installs them again on another PC through winget. |
 | **Windows 11 check** | Compares this PC with Microsoft's published minimum for Windows 11. |
+| **Light and dark** | Follows Windows, or choose one yourself. |
 | **Find a tool** | Press Ctrl+K and type what you want to do. |
 | **Store** | 12 categories of free software from official sources. It also works offline, except Giveaways. |
 | **Undo timeline** | Every change is written down, and most can be put back with one click. |

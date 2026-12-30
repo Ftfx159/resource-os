@@ -1,6 +1,8 @@
 // The only Windows apps this program may remove. Each one is free in the Microsoft Store (the tests check that),
 // so it can always come back. Never listed: security, the Store, Photos, Calculator, Notepad, Camera, video formats,
 // Family Safety (it protects children) and Sticky Notes (removing it can delete notes).
+// Ticked at the Recommended level: apps that are there as adverts, or that almost nobody opens. The others are ticked only at Everything.
+const ADVERTS = /^(king\.com|BytedancePte|Facebook\.|Disney\.|Microsoft\.(BingNews|BingFinance|MicrosoftSolitaireCollection|WindowsFeedbackHub|MixedReality)|7EE7776C\.LinkedIn)/;
 module.exports = [
   ['Clipchamp.Clipchamp_yxz26nhyzhsrt', '9P1J8S7CCWWT', 'Clipchamp', 'Video editor. Export your videos before you remove it.'],
   ['Microsoft.BingNews_8wekyb3d8bbwe', '9WZDNCRFHVFW', 'News', 'News from Microsoft.'],
@@ -19,4 +21,21 @@ module.exports = [
   ['Microsoft.GetHelp_8wekyb3d8bbwe', '9PKDZBMV1H3T', 'Get Help', 'Microsoft support and Windows troubleshooters.'],
   ['MicrosoftCorporationII.QuickAssist_8wekyb3d8bbwe', '9P7BP5VNWKX5', 'Quick Assist', 'Lets someone you trust help you from another PC.'],
   ['7EE7776C.LinkedInforWindows_w1wdnht996qgy', '9WZDNCRFJ4Q7', 'LinkedIn', 'The LinkedIn app.'],
-].map(([id, store, name, what]) => ({ id, store, name, what }));
+  // Apps that PC makers and Windows often add as adverts. Verified in the Store on 30 December 2026.
+  ['king.com.CandyCrushSaga_kgqvnymyfvs32', '9NBLGGH18846', 'Candy Crush Saga', 'A promoted game.'],
+  ['king.com.CandyCrushSodaSaga_kgqvnymyfvs32', '9NBLGGH1ZRPV', 'Candy Crush Soda Saga', 'A promoted game.'],
+  ['BytedancePte.Ltd.TikTok_6yccndn6064se', '9NH2GPH4JZS4', 'TikTok', 'The TikTok app. The website still works.'],
+  ['Facebook.Facebook_8xx8rvfyw5nnt', '9WZDNCRFJ2WL', 'Facebook', 'The Facebook app. The website still works.'],
+  ['Facebook.InstagramBeta_8xx8rvfyw5nnt', '9NBLGGH5L9XT', 'Instagram', 'The Instagram app. The website still works.'],
+  ['Disney.37853FC22B2CE_6rarf9sa4v8jt', '9NXQXXLFST89', 'Disney+', 'Films and series, with a subscription.'],
+  ['4DF9E0F8.Netflix_mcm4njqhnhss8', '9WZDNCRFJ3TJ', 'Netflix', 'Films and series, with a subscription.'],
+  ['AmazonVideo.PrimeVideo_pwbj9vvecjh7j', '9P6RC76MSMMJ', 'Prime Video', 'Films and series, with a subscription.'],
+  ['SpotifyAB.SpotifyMusic_zpdnekdrzrea0', '9NCBCSZSJRSB', 'Spotify', 'Music and podcasts.'],
+  ['5319275A.WhatsAppDesktop_cv1g1gvanyjgm', '9NKSQGP7F2NH', 'WhatsApp', 'You have to link your phone again afterwards.'],
+  ['Microsoft.BingFinance_8wekyb3d8bbwe', '9WZDNCRFHV4V', 'MSN Money', 'Stock prices and money news.'],
+  ['Microsoft.ZuneVideo_8wekyb3d8bbwe', '9WZDNCRFJ3P2', 'Movies & TV', 'Plays videos. Keep it if you have no other player.'],
+  ['Microsoft.MixedReality.Portal_8wekyb3d8bbwe', '9NG1H8B3ZC7M', 'Mixed Reality Portal', 'Only for Windows virtual reality headsets.'],
+  ['Microsoft.PowerAutomateDesktop_8wekyb3d8bbwe', '9NFTCH6J7FHV', 'Power Automate', 'Makes the PC repeat tasks by itself.'],
+  ['Microsoft.OutlookForWindows_8wekyb3d8bbwe', '9NRX63209R7B', 'Outlook (new)', 'Mail and calendar. Keep it if you read your mail here.'],
+  ['Microsoft.BingSearch_8wekyb3d8bbwe', '9NZBF4GT040C', 'Microsoft Bing', 'Web results in Windows search.'],
+].map(([id, store, name, what]) => ({ id, store, name, what, level: ADVERTS.test(id) ? 2 : 3 }));
