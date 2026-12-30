@@ -226,7 +226,17 @@ $out = switch ($What) {
   }
   'internet' {
     # From this PC outwards: the adapter, the router, then two well-known addresses. A ping is a tiny "are you there".
-    $ask = { param($to, $times) $ms = @(); $p = New-Object Net.NetworkInformation.Ping; for ($i = 0; $i -lt $times; $i++) { try { $a = $p.Send($to, 1000); if ($a.Status -eq 'Success') { $ms += [int]$a.RoundtripTime } } catch { }; Start-Sleep -Milliseconds 60 }; [pscustomobject]@{ sent = $times; back = $ms.Count; ms = $ms } }
+    # All are asked at the same moment. Who stays silent three times in a row is not asked again: many networks never answer.
+    $ask = { param([string[]]$to, $times)
+      $all = @($to | ForEach-Object { @{ to = $_; ping = New-Object Net.NetworkInformation.Ping; sent = 0; ms = @(); quiet = 0; task = $null } })
+      for ($i = 0; $i -lt $times; $i++) {
+        $now = @($all | Where-Object { $_.quiet -lt 3 -or $_.ms.Count }); if (-not $now.Count) { break }
+        foreach ($a in $now) { $a.sent++; try { $a.task = $a.ping.SendPingAsync($a.to, 1000) } catch { $a.task = $null } }
+        foreach ($a in $now) { $ok = $false; try { if ($a.task) { $r = $a.task.GetAwaiter().GetResult(); if ($r.Status -eq 'Success') { $a.ms += [int]$r.RoundtripTime; $ok = $true } } } catch { }; if ($ok) { $a.quiet = 0 } else { $a.quiet++ } }
+        Start-Sleep -Milliseconds 60
+      }
+      foreach ($a in $all) { $a.ping.Dispose(); [pscustomobject]@{ sent = $a.sent; back = $a.ms.Count; ms = $a.ms } }
+    }
     $on = @([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and [string]$_.NetworkInterfaceType -notin 'Loopback', 'Tunnel' })
     $cim = @(Get-CimInstance Win32_NetworkAdapter -Filter 'PhysicalAdapter=1')
     $list = @(foreach ($a in $on) {
@@ -235,9 +245,10 @@ $out = switch ($What) {
       [pscustomobject]@{ name = $a.Description; wifi = [string]$a.NetworkInterfaceType -eq 'Wireless80211'; bits = [double]$a.Speed; lost = [bool]($v4 -like '169.254.*') -and -not @($v4 -notlike '169.254.*').Count; gateway = [string]$gw[0]; dns = @($ip.DnsAddresses).Count; real = [bool]$c; id = if ($c) { [string]$c.PNPDeviceID } else { '' } }
     })
     $main = @($list | Where-Object gateway)[0]
+    $said = @(& $ask (@('1.1.1.1', '8.8.8.8') + @($main.gateway | Where-Object { $_ })) 12)
     $px = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
     [pscustomobject]@{ adapters = $list; off = @($cim | Where-Object { [int]$_.ConfigManagerErrorCode -eq 22 } | ForEach-Object { [string]$_.Name })
-      router = if ($main) { & $ask $main.gateway 12 } else { $null }; far = @('1.1.1.1', '8.8.8.8' | ForEach-Object { & $ask $_ 12 })
+      router = if ($main) { $said[2] } else { $null }; far = @($said[0..1])
       proxy = if ($px.ProxyEnable -eq 1) { [string]$px.ProxyServer } else { '' }
       stopped = @(Get-CimInstance Win32_Service -Filter "Name='Dhcp' OR Name='Dnscache' OR Name='NlaSvc'" | Where-Object { $_.StartMode -eq 'Disabled' } | ForEach-Object { [string]$_.DisplayName }) }
   }

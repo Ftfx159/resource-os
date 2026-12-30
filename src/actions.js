@@ -25,7 +25,7 @@ function changePc(...args) {
   return new Promise((resolve, reject) => {
     try { checks.sound(); } catch (e) { return reject(e); }
     execFile(checks.POWERSHELL, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', checks.script('change-pc.ps1'), ...args],
-      { windowsHide: true, env: checks.cleanEnv(), timeout: args[1] === 'repair' ? 3600000 : args[1] === 'driver' ? 1800000 : 660000, encoding: 'utf8' }, (_err, out) => {
+      { windowsHide: true, env: checks.cleanEnv(), timeout: ['repair', 'chkdsk'].includes(args[1]) ? 3 * 3600000 : args[1] === 'driver' ? 1800000 : 660000, encoding: 'utf8' }, (_err, out) => {
         let r; try { r = JSON.parse(out.trim().split('\n').pop()); } catch { /* no answer */ }
         if (r?.ok) resolve(r); else reject(new Error(r?.error || 'Windows did not finish this change.'));
       });
