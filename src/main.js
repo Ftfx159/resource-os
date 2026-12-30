@@ -180,7 +180,7 @@ const displays = () => { const main = screen.getPrimaryDisplay().id; return scre
 let lastDetails = null;
 handle('details', async () => { const [[raw], [ready], graphics] = await Promise.all([checks.readPc('details'), checks.readPc('ready'), checks.readPc('graphics').catch(() => [])]); return (lastDetails = details.shape(raw, { ready, graphics, screens: displays() })); });
 handle('clock', async () => (await checks.readPc('clock'))[0] || null);
-handle('copyDetails', () => { if (lastDetails) clipboard.writeText(details.text(lastDetails)); return Boolean(lastDetails); });
+handle('copyDetails', async () => { if (lastDetails) await clipboard.writeText(details.text(lastDetails)); return Boolean(lastDetails); });
 const saveAs = async (title, name, ext, kind, data) => { const r = await dialog.showSaveDialog(win, { title, defaultPath: path.join(app.getPath('documents'), `${name} ${new Date().toISOString().slice(0, 10)}.${ext}`), filters: [{ name: kind, extensions: [ext] }] }); if (r.canceled || !r.filePath) return null; await fs.writeFile(r.filePath, data); return r.filePath; };
 handle('saveDetails', () => (lastDetails ? saveAs('Save the PC details', 'PC details', 'txt', 'Text file', '\uFEFF' + details.text(lastDetails)) : null));
 handle('memory', async () => (await checks.readPc('memory'))[0] || null);
@@ -195,7 +195,7 @@ handle('driverUpdates', async () => (await checks.readPc('driverupdates'))[0] ||
 handle('maker', (id) => { const m = makers.find((x) => x.id === id); if (m) return shell.openExternal(m.url); });
 // My setup, to share
 const chosenOnes = async (ids) => (await updates.installed()).items.filter((x) => Array.isArray(ids) && ids.includes(x.id));
-handle('copySetup', async (ids) => { const l = await chosenOnes(ids); if (l.length) clipboard.writeText(move.text(l)); return l.length; });
+handle('copySetup', async (ids) => { const l = await chosenOnes(ids); if (l.length) await clipboard.writeText(move.text(l)); return l.length; });
 handle('saveSetup', async (ids) => { const l = await chosenOnes(ids); return l.length ? saveAs('Save my setup as a web page', 'My setup', 'html', 'Web page', move.page(l)) : null; });
 
 function open() {

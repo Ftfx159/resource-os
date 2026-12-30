@@ -36,3 +36,5 @@ addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLow
 const fresh = (v) => { document.querySelector('.side .new')?.remove(); if (v) $('#net').before(h('button', { class: 'new', onclick: () => show('about') }, icon('updates'), `Update to ${v}`)); };
 window.ros.on('newVersion', fresh); window.ros.on('goto', (id) => { if (['about', 'watch', 'score', 'game'].includes(id)) show(id); });
 window.ros.about().then((a) => fresh(a.news), () => {});
+// The widget can also be hidden on the widget itself or beside the clock
+window.ros.on('prefs', (p) => document.querySelectorAll('[data-pref]').forEach((b) => { b.checked = p[b.dataset.pref]; }));
