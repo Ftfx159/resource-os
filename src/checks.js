@@ -21,6 +21,25 @@ function readPc(what, ...more) {
   });
 }
 
+// Old means both made here and last changed before the limit: a file unpacked today can carry a date from years ago.
+const stale = (s, limit) => Math.max(s.mtimeMs, s.birthtimeMs) < limit;
+// A folder someone still works in: it, or anything inside, is newer than the limit. What cannot be read counts as in use.
+async function inUse(root, limit, deadline = Infinity) {
+  const queue = [root];
+  while (queue.length) {
+    if (Date.now() > deadline) return true;
+    const dir = queue.pop();
+    try {
+      if ((await fs.lstat(dir)).birthtimeMs >= limit) return true;
+      const list = await fs.readdir(dir, { withFileTypes: true });
+      for (const e of list) if (e.isDirectory() && !e.isSymbolicLink()) queue.push(path.join(dir, e.name));
+      const files = list.filter((e) => e.isFile());
+      for (let i = 0; i < files.length; i += 32) if ((await Promise.all(files.slice(i, i + 32).map(async (e) => stale(await fs.lstat(path.join(dir, e.name)), limit)))).includes(false)) return true;
+    } catch { return true; }
+  }
+  return false;
+}
+
 // Adds up a folder without following links. Stops at the deadline and says so with `complete: false`.
 async function folderSize(root, { olderThan = 0, deadline = Infinity } = {}) {
   const total = { bytes: 0, files: 0, complete: true };
@@ -33,8 +52,8 @@ async function folderSize(root, { olderThan = 0, deadline = Infinity } = {}) {
       await Promise.all(list.map(async (e) => {
         const p = path.join(dir, e.name);
         if (e.isSymbolicLink()) return;
-        if (e.isDirectory()) { queue.push(p); return; }
-        try { const s = await fs.lstat(p); if (!olderThan || s.mtimeMs < limit) { total.bytes += s.size; total.files++; } } catch { /* in use or no access */ }
+        if (e.isDirectory()) { if (!olderThan || dir !== root || !(await inUse(p, limit, deadline))) queue.push(p); return; }
+        try { const s = await fs.lstat(p); if (!olderThan || stale(s, limit)) { total.bytes += s.size; total.files++; } } catch { /* in use or no access */ }
       }));
     }
   }
@@ -56,7 +75,7 @@ async function pc() {
 const L = process.env.LOCALAPPDATA || '', W = process.env.SystemRoot || '', P = process.env.ProgramData || '';
 const LIMIT = 20000;
 const GROUPS = [
-  { id: 'temp', name: 'Temporary files', why: 'Left behind by programs. Only files older than one day are counted.', dirs: [path.join(L, 'Temp')], olderThan: DAY, safe: true },
+  { id: 'temp', name: 'Temporary files', why: 'Left behind by programs. Folders used in the last day are left alone.', dirs: [path.join(L, 'Temp')], olderThan: DAY, safe: true },
   { id: 'wintemp', name: 'Windows temporary files', why: 'Left behind by Windows and installers. Some are protected and will be left in place.', dirs: [path.join(W, 'Temp')], olderThan: DAY, safe: true },
   { id: 'reports', name: 'Error reports', why: 'Reports saved when a program crashed.', dirs: [path.join(L, 'Microsoft\\Windows\\WER'), path.join(P, 'Microsoft\\Windows\\WER'), path.join(L, 'CrashDumps')], safe: true },
   { id: 'shader', name: 'Graphics cache', why: 'Rebuilt by itself. A game may load slower the first time afterwards.', dirs: [path.join(L, 'D3DSCache')], safe: false },
@@ -100,4 +119,4 @@ async function builtin() {
   return BUILTIN.filter((b) => have.has(b.id));
 }
 
-module.exports = { dirsOf, browserCaches, readPc, POWERSHELL, script, cleanEnv, builtin, GROUPS, pc, junk, junkSize, space, spaceSize, folderSize, startup: () => readPc('startup'), apps: () => readPc('apps') };
+module.exports = { stale, inUse, dirsOf, browserCaches, readPc, POWERSHELL, script, cleanEnv, builtin, GROUPS, pc, junk, junkSize, space, spaceSize, folderSize, startup: () => readPc('startup'), apps: () => readPc('apps') };

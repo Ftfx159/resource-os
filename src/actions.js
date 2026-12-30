@@ -20,7 +20,7 @@ function changePc(...args) {
   });
 }
 
-// Deletes files inside `root` that are older than `olderThan`. Links are never followed or removed, and files in use are left.
+// Deletes files inside `root` that are older than `olderThan`; a folder there with anything newer inside stays whole. Links are never followed or removed, and files in use are left.
 // `step` hears about every file with the numbers so far; when it answers true, the work stops there.
 async function cleanFolder(root, olderThan = 0, step = () => false) {
   const r = { files: 0, bytes: 0, left: 0 }, limit = Date.now() - olderThan;
@@ -36,12 +36,13 @@ async function cleanFolder(root, olderThan = 0, step = () => false) {
       const p = path.join(dir, e.name);
       if (e.isSymbolicLink()) { r.left++; continue; }
       if (e.isDirectory()) {
-        let old = false; try { old = (await fs.lstat(p)).mtimeMs < limit; } catch { continue; }
+        if (olderThan && dir === full && await checks.inUse(p, limit)) continue;
+        let old = false; try { old = checks.stale(await fs.lstat(p), limit); } catch { continue; }
         await walk(p);
         if (old && !stop) await fs.rmdir(p).catch(() => {}); // works only when it is empty
         continue;
       }
-      try { const s = await fs.lstat(p); if (olderThan && s.mtimeMs >= limit) continue; await fs.unlink(p); r.files++; r.bytes += s.size; } catch { r.left++; }
+      try { const s = await fs.lstat(p); if (olderThan && !checks.stale(s, limit)) continue; await fs.unlink(p); r.files++; r.bytes += s.size; } catch { r.left++; }
       stop = Boolean(step(r));
     }
   }

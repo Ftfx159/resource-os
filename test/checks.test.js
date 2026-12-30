@@ -9,6 +9,8 @@ test('folder size counts nested files, skips links and new files when asked', as
   fs.writeFileSync(path.join(other, 'big'), Buffer.alloc(9000)); fs.symlinkSync(other, path.join(d, 'link'), 'junction');
   assert.deepEqual(await folderSize(d), { bytes: 1500, files: 2, complete: true });
   fs.utimesSync(path.join(d, 'y'), new Date(0), new Date(0));
+  assert.equal((await folderSize(d, { olderThan: 86400000 })).bytes, 0, 'made here just now, so not old');
+  require('node:child_process').execFileSync('powershell.exe', ['-NoProfile', '-Command', `[IO.File]::SetCreationTime('${path.join(d, 'y')}', [DateTime]'2020-01-01')`]);
   assert.equal((await folderSize(d, { olderThan: 86400000 })).bytes, 500);
   assert.equal((await folderSize(d, { deadline: 0 })).complete, false);
   assert.equal((await folderSize(path.join(d, 'missing'))).files, 0);
