@@ -7,7 +7,7 @@ module.exports = (dir) => {
   const change = (fn) => (busy = busy.catch(() => {}).then(async () => { const l = fn(await read()).slice(0, MOST); await write(file, l); return l; }));
   return {
     list: read,
-    add: ({ name, wish, text } = {}) => { if (typeof text !== 'string' || !text.trim()) throw new Error('Nothing was chosen.'); return change((l) => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, when: Date.now(), name: String(name || 'Prompt').replace(/\s+/g, ' ').trim().slice(0, 80), wish: String(wish || '').slice(0, 8000), text: text.slice(0, 30000) }, ...l.filter((x) => x.text !== text)]); },
+    add: ({ name, wish, text } = {}) => { if (typeof text !== 'string' || !text.trim()) throw new Error('Nothing was chosen.'); return change((l) => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, when: Date.now(), name: String(name || 'Prompt').replace(/\s+/g, ' ').trim().slice(0, 80), wish: String(wish || '').slice(0, 24000), text: text.slice(0, 60000) }, ...l.filter((x) => x.text !== text)]); },
     remove: (id) => change((l) => l.filter((x) => x.id !== id)),
   };
 };

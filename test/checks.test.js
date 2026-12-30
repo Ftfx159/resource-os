@@ -31,7 +31,7 @@ test('a list the website is still making is asked for once more, and only when n
   const r = await load(d, 'giveaways', async () => { if (!n++) late(); return { ok: true, json: async () => feed }; }, 0); assert.equal(n, 2); assert.equal(r.fresh, true);
   n = 0; assert.equal((await load(d, 'giveaways', async () => { n++; late(); }, 0)).items.length, 2); assert.equal(n, 1);
   n = 0; const g = await load(tmp(), 'giveaways', async () => { n++; return { ok: false, status: 503 }; }, 0); assert.equal(n, 2); assert.equal(g.offline, false);
-  n = 0; assert.equal((await load(tmp(), 'giveaways', async () => { n++; throw new TypeError('fetch failed'); }, 0)).offline, true); assert.equal(n, 1);
+  n = 0; assert.equal((await load(tmp(), 'giveaways', async () => { n++; throw new TypeError('fetch failed'); }, 0)).offline, true); assert.equal(n, 2); n = 0; await load(tmp(), 'software', async () => { n++; throw new TypeError('fetch failed'); }, 0); assert.equal(n, 1);
 });
 test('many saves of one file at the same time all work, and the last one stays', async () => {
   const save = require('../src/save'), f = path.join(tmp(), 'new folder', 'x.json');
@@ -54,7 +54,7 @@ test('the Store has 11 lists before the website ever answers, and no offer that 
 });
 test('all 12 categories show something', async () => {
   const d = tmp(), r = await Promise.all(CATEGORIES.map((c) => load(d, c.id)));
-  assert.equal(r.length, 12); r.forEach((x, i) => { console.log('    ', CATEGORIES[i].name, x.items.length, x.fresh ? 'live' : 'saved'); assert.ok(x.items.length >= 10 && x.sections.length, CATEGORIES[i].name); assert.ok(x.items.every((y) => y.link.startsWith('https://') && y.label)); });
+  assert.equal(r.length, 12); r.forEach((x, i) => { console.log('    ', CATEGORIES[i].name, x.items.length, x.fresh ? 'live' : 'saved'); if (CATEGORIES[i].id === 'giveaways' && x.offline && !x.items.length) return console.log('      the website could not be reached; giveaways end, so no old copy is shown'); assert.ok(x.items.length >= 10 && x.sections.length, CATEGORIES[i].name); assert.ok(x.items.every((y) => y.link.startsWith('https://') && y.label)); });
 });
 const { report } = require('../src/checkup'), { diff } = require('../src/changes'), { judge } = require('../src/filecheck');
 const now = Date.parse('2026-12-30');
