@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Resource OS widget</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="w">
+<header><img src="icon.svg" alt="" width="16" height="16"><span>Resource OS</span><button id="open" aria-label="Open Resource OS" title="Open Resource OS"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h11v11M19 5L6 18"/></svg></button><button id="hide" aria-label="Hide the widget" title="Hide the widget"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+<div id="cpu"><span>Processor</span><b></b><div class="meter"><i></i></div></div>
+<div id="mem"><span>Memory</span><b></b><div class="meter"><i></i></div></div>
+<div id="disk"><span>Drive</span><b></b><div class="meter"><i></i></div></div>
+<script src="widget.js"></script>
+</body>
+</html>

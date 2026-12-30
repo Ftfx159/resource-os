@@ -51,7 +51,7 @@ test('every Windows app on the list can come back from the Store for free', { sk
   await Promise.all(list.map(async (a) => {
     const r = await fetch(`https://displaycatalog.mp.microsoft.com/v7.0/products/lookup?alternateId=PackageFamilyName&value=${a.id}&market=US&languages=en-US&fieldsTemplate=Details`, { signal: AbortSignal.timeout(30000) });
     const p = (await r.json()).Products?.[0], av = p.DisplaySkuAvailabilities.flatMap((d) => d.Availabilities);
-    assert.equal(p.ProductId, a.store, a.name); assert.equal(p.Properties.PackageFamilyName, a.id, a.name);
+    assert.equal(p.ProductId, a.store, a.name); assert.equal(p.Properties.PackageFamilyName.toLowerCase(), a.id.toLowerCase(), a.name);
     assert.ok(av.some((x) => x.Actions?.includes('Purchase') && x.OrderManagementData?.Price?.ListPrice === 0), a.name + ' is not free to install');
   }));
 });
@@ -70,4 +70,9 @@ test('uninstall refuses anything that is not an installed app', { skip }, () => 
 test('the privacy script takes only its own switches and plain numbers', { skip }, () => {
   for (const v of ['nothing=0', 'adid=0,0', 'adid=0;nothing=1']) assert.match(JSON.parse(change('-What', 'privacy', '-Set', v)).error, /not one of the switches/, v);
   for (const v of ['adid=0 ;calc', 'adid=$(calc)', 'adid', '']) assert.throws(() => change('-What', 'privacy', '-Set', v), undefined, v);
+});
+test('Debloat refuses anything that is not on its lists', { skip }, async () => {
+  const act = require('../src/actions')(history(tmp()));
+  await assert.rejects(act.debloat(), /Nothing was chosen/); await assert.rejects(act.debloat({ apps: ['Microsoft.WindowsStore_8wekyb3d8bbwe', '*'], switches: [] }), /Nothing was chosen/); await assert.rejects(act.keep(['*']), /Nothing was chosen/);
+  const r = await act.debloat({ switches: ['nothing'] }); assert.equal(r.id, undefined); assert.equal(r.switches.length + r.apps.length, 0);
 });

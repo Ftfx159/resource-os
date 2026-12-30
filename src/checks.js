@@ -115,8 +115,8 @@ async function spaceSize(name) {
 }
 
 async function builtin() {
-  const have = new Set((await readPc('builtin')).map((x) => x.id));
-  return BUILTIN.filter((b) => have.has(b.id));
+  const have = new Set((await readPc('builtin')).map((x) => x.id.toLowerCase())); // Windows does not care about capitals in these names
+  return BUILTIN.filter((b) => have.has(b.id.toLowerCase()));
 }
 
 module.exports = { stale, inUse, dirsOf, browserCaches, readPc, POWERSHELL, script, cleanEnv, builtin, GROUPS, pc, junk, junkSize, space, spaceSize, folderSize, startup: () => readPc('startup'), apps: () => readPc('apps') };

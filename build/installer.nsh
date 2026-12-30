@@ -7,3 +7,10 @@
     Quit
   ${EndIf}
 !macroend
+; Quiet watch may have asked Windows to start the app at sign-in. That goes away with the app, but not during an update.
+!macro customUnInstall
+  ${ifNot} ${isUpdated}
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Resource OS"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "Resource OS"
+  ${endIf}
+!macroend

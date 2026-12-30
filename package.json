@@ -1,7 +1,7 @@
 {
   "name": "resource-os",
   "productName": "Resource OS",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "description": "Free PC cleaner, health check and software store for Windows 10 and 11",
   "author": "FTFX Tech Solutions (OPC) Private Limited",
   "license": "MIT",
@@ -14,6 +14,7 @@
     "start": "electron .",
     "test": "node --test",
     "e2e": "electron tools/e2e.js",
+    "e2e:more": "electron tools/e2e-more.js",
     "dist": "electron-builder --win nsis --publish never"
   },
   "build": {
@@ -36,7 +37,8 @@
     },
     "asarUnpack": [
       "src/*.ps1",
-      "src/privacy.json"
+      "src/privacy.json",
+      "src/native.cs"
     ],
     "directories": {
       "output": "dist"
