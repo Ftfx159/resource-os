@@ -331,8 +331,8 @@ const PAGES = {
       return h('label', { class: 'row' }, pick[g.id], h('div', { class: 't' }, h('h3', {}, g.name), h('p', { title: g.why }, g.why)), n);
     })));
     const deep = h('button', { class: 'btn alt', 'aria-label': 'Remove old Windows update files', onclick: async () => {
-      if (!(await say('Remove old Windows update files?', 'Windows’ own tool removes parts that newer updates replaced. It takes 1 to 15 minutes, and updates that are already installed can no longer be uninstalled. Windows asks for permission.', 'Remove'))) return;
-      const j = job('Windows is removing its old update files'); btn.hidden = true; box.replaceChildren(j); j.at(null, 'This takes 1 to 15 minutes. You can go on working.', '');
+      if (!(await say('Remove old Windows update files?', 'Windows’ own tool removes parts that newer updates replaced. It usually takes 1 to 15 minutes, on some PCs much longer. Updates that are already installed can no longer be uninstalled. Windows asks for permission.', 'Remove'))) return;
+      const j = job('Windows is removing its old update files'); btn.hidden = true; box.replaceChildren(j); j.at(null, 'This usually takes 1 to 15 minutes, on some PCs much longer. You can go on working.', '');
       const r = await act(deep, 'Working', () => window.ros.component(), ['pc', 'timeline']); if (!r) return void again('clean'); const won = r.after - r.before;
       j.done(won > 5e7 ? { t: '{0} removed', a: [size(won)] } : 'There was almost nothing to remove', `${T({ t: 'Free space went from {0} to {1}.', a: [size(r.before), size(r.after)] })}${r.restart ? ' ' + T('Restart the PC to finish it.') : ''}`, h('button', { class: 'btn alt', onclick: () => show('clean') }, 'Look again')); if (won > 5e7) burst(j.querySelector('.ring'));
     } }, 'Remove');
