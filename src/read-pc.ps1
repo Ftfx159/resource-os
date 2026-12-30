@@ -1,14 +1,15 @@
 # Reads startup programs, installed programs and the Recycle Bin size. Changes nothing. Prints JSON.
-param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy','access','network','ready','memory','details','clock','graphics','batteries','wifi','drivers','driverupdates','measure','running','signs','internet','lastused','procs','blocked','drives','stream','weigh')][string]$What, [string]$Path64, [int]$Parent)
+param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy','access','network','ready','memory','details','clock','graphics','batteries','wifi','drivers','driverupdates','measure','running','signs','internet','lastused','procs','blocked','drives','stream','weigh','dead','forced','deep','volumes','guard')][string]$What, [string]$Path64, [int]$Parent)
 # Load what is needed by its exact place. Letting PowerShell search for it took over 20 seconds on some PCs.
 $PSModuleAutoLoadingPreference = 'None'
 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Utility' | ForEach-Object { Import-Module "$PSHOME\Modules\$_" }
 if ($What -like '*builtin') { Import-Module "$PSHOME\Modules\Appx" }
-if ($What -in 'health','background','ready','memory','details','clock','drivers','measure','running','wifi','batteries','busy','signs','internet','drives','stream') { Import-Module "$PSHOME\Modules\CimCmdlets" }
+if ($What -in 'health','background','ready','memory','details','clock','drivers','measure','running','wifi','batteries','busy','signs','internet','drives','stream','volumes') { Import-Module "$PSHOME\Modules\CimCmdlets" }
 if ($What -in 'file','network') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security" }
 $ErrorActionPreference = 'SilentlyContinue'
 if ($What -eq 'signs') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Diagnostics" }
-if ($What -in 'details','wifi','signs','weigh') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
+if ($What -in 'dead','forced','deep','volumes','guard') { . (Join-Path $PSScriptRoot 'care.ps1') }
+if ($What -in 'details','wifi','signs','weigh','dead','volumes') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 function Get-Approved($path) {
@@ -18,6 +19,25 @@ function Get-Approved($path) {
 }
 
 $out = switch ($What) {
+  'dead' { Find-Dead }
+  'forced' { @(Find-Forced) + [pscustomobject]@{ managed = [bool](Test-Managed) } }
+  'guard' { [pscustomobject]@{ on = Get-Guard } }
+  'deep' {
+    foreach ($g in $DEEP.Keys) { $sum = @{ id = $g; files = 0; bytes = [long]0 }; foreach ($x in $DEEP[$g]) { $r = Measure-Old $x[0] $x[1] $x[2] $false; $sum.files += $r.files; $sum.bytes += $r.bytes }; [pscustomobject]$sum }
+    $h = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power'; $f = Get-ChildItem "$env:SystemDrive\" -Force -Filter 'hiberfil.sys' -File | Select-Object -First 1
+    [pscustomobject]@{ id = 'sleepfile'; on = $h.HibernateEnabled -eq 1; bytes = [long]$f.Length }
+    [pscustomobject]@{ id = 'before'; on = Test-Path "$env:SystemDrive\Windows.old" }
+    [pscustomobject]@{ id = 'waits'; on = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired' }
+  }
+  'volumes' {
+    # Built-in drives, what they are, and when Windows last looked after them
+    foreach ($v in @(Get-CimInstance Win32_Volume -Filter 'DriveType=3' | Where-Object { $_.DriveLetter -and $_.Capacity })) {
+      $s = $null; if ($v.DeviceID -match '(\{[0-9a-fA-F-]{36}\})') { $s = Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Dfrg\Statistics' | Where-Object { $_.PSChildName -like "*$($Matches[1])*" } | Select-Object -First 1 }
+      [byte[]]$t = @(); if ($s) { $t = $s.GetValue('LastRunTime') }; $when = 0; $f = if ($t.Length -eq 16) { 0..7 | ForEach-Object { [BitConverter]::ToUInt16($t, $_ * 2) } }   # year, month, weekday, day, hour, minute, second in world time
+      if ($f -and $f[0] -gt 2000) { $when = [DateTimeOffset]::new($f[0], $f[1], $f[3], $f[4], $f[5], $f[6], [TimeSpan]::Zero).ToUnixTimeMilliseconds() }
+      [pscustomobject]@{ id = [string]$v.DriveLetter; name = [string]$v.Label; fs = [string]$v.FileSystem; total = [long]$v.Capacity; free = [long]$v.FreeSpace; kind = [string](Get-Kind $v.DriveLetter[0]); when = $when }
+    }
+  }
   'lastused' {
     # When this person last opened each program. Windows keeps this list for its own Start menu, with every letter moved by 13.
     $turn = { param($s) $c = $s.ToCharArray(); for ($i = 0; $i -lt $c.Length; $i++) { $n = [int]$c[$i]; if (($n -ge 65 -and $n -le 77) -or ($n -ge 97 -and $n -le 109)) { $c[$i] = [char]($n + 13) } elseif (($n -ge 78 -and $n -le 90) -or ($n -ge 110 -and $n -le 122)) { $c[$i] = [char]($n - 13) } }; [string]::new($c) }

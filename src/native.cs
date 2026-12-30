@@ -9,6 +9,25 @@ public static class Ros {
   [DllImport("psapi.dll", SetLastError = true)] static extern bool EmptyWorkingSet(IntPtr h);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr w, out int pid);
+  [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern uint GetFileAttributesW(string p);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern uint GetDriveTypeW(string root);
+  static bool Missing(string p) { uint a = GetFileAttributesW("\\\\?\\" + p); int e = Marshal.GetLastWin32Error(); return a == 0xFFFFFFFF && (e == 2 || e == 3); }
+  // True only for a full, plain path on a built-in drive that is there, when Windows says "not found". No access, in use or on a stick is not gone.
+  public static bool Gone(string p) {
+    if (p == null || p.Length < 4 || p.Length > 1000 || p[1] != ':' || p[2] != '\\' || p.IndexOfAny(new char[] { '"', '<', '>', '|', '?', '*', '%', '/' }) >= 0 || p.IndexOf(':', 2) >= 0 || p.Contains("\\..") || p.Contains("\\\\") || p.IndexOf("\\WindowsApps\\", StringComparison.OrdinalIgnoreCase) >= 0) return false;
+    string root = p.Substring(0, 3); if (GetDriveTypeW(root) != 3 || GetFileAttributesW(root) == 0xFFFFFFFF || !Missing(p)) return false;
+    string win = Environment.GetEnvironmentVariable("SystemRoot") + "\\"; foreach (string s in new string[] { "System32", "Sysnative" }) if (p.StartsWith(win + s + "\\", StringComparison.OrdinalIgnoreCase)) { string rest = p.Substring(win.Length + s.Length); if (!Missing(win + "SysWOW64" + rest) || !Missing(win + "System32" + rest)) return false; }
+    return true;
+  }
+  [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr CreateFileW(string p, uint access, uint share, IntPtr sec, uint how, uint flags, IntPtr t);
+  [DllImport("kernel32.dll", SetLastError = true)] static extern bool DeviceIoControl(IntPtr h, uint code, int[] into, int inLen, byte[] back, int outLen, out int got, IntPtr o);
+  // Asks the drive itself whether it has to move a head: 1 = hard drive, 0 = no moving parts, -1 = it does not say. Needs no special rights.
+  public static int Seeks(string letter) {
+    IntPtr h = CreateFileW("\\\\.\\" + letter + ":", 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero); if (h == new IntPtr(-1)) return -1;
+    try { byte[] b = new byte[12]; int n; return DeviceIoControl(h, 0x2D1400, new int[] { 7, 0, 0 }, 12, b, 12, out n, IntPtr.Zero) && n >= 9 ? b[8] : -1; } finally { CloseHandle(h); }
+  }
+  [DllImport("srclient.dll")] static extern int SRRemoveRestorePoint(int n);
+  public static int DropPoint(int n) { return SRRemoveRestorePoint(n); }
   public static int Front() { int p; GetWindowThreadProcessId(GetForegroundWindow(), out p); return p; }
   [DllImport("ntdll.dll")] static extern int NtSuspendProcess(IntPtr h);
   [DllImport("ntdll.dll")] static extern int NtResumeProcess(IntPtr h);

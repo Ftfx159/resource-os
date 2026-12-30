@@ -1,10 +1,13 @@
 # The only script that changes something on the PC. Each run does one thing the user asked for. Prints JSON.
 param(
-  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold','flushdns','driver','restartdevice','enabledevice','chkdsk','repair','component','block','unblock','close')][string]$What,
+  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold','flushdns','driver','restartdevice','enabledevice','chkdsk','repair','component','block','unblock','close','regclean','regback','points','pointmake','pointdrop','pointon','deep','sleepoff','sleepon','fraglook','fragrun','endquiet')][string]$What,
   [string]$Name64, [ValidateSet('on','off')][string]$To, [string]$Key64, [ValidatePattern('^[A-Za-z0-9.]+_[a-z0-9]{13}$')][string]$Family,
   [ValidatePattern('^[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*(;[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*)*$')][string]$Set,   # adid=0;start=0,x where x = not set
   [ValidatePattern('^\d{1,9}-\d{15,20}(,\d{1,9}-\d{15,20})*$')][string]$Ids,   # process number and the moment it started
   [ValidatePattern('^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(,[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}){0,39}$')][string]$Update,   # numbers of driver updates
+  [ValidatePattern('^[0-9a-f]{16}(,[0-9a-f]{16}){0,399}$')][string]$Marks, [ValidatePattern('^\d{13}$')][string]$Stamp, [ValidateSet('HKLM','HKCU')][string]$Side,   # entries of the registry
+  [ValidatePattern('^\d{1,9}(,\d{1,9}){0,199}$')][string]$Seq, [ValidatePattern('^[a-z]+(,[a-z]+){0,9}$')][string]$Groups, [ValidatePattern('^[A-Z]:$')][string]$Drive, [ValidateSet('best','deep')][string]$Mode,
+  [ValidatePattern('^ros-[0-9a-f]{32}$')][string]$Pipe,   # the way back from the part with administrator rights
   [switch]$Raised,
   [string]$Base = 'HKCU:\Software\Microsoft\Windows\CurrentVersion'   # another place, for tests
 )
@@ -18,6 +21,78 @@ function From64($s) { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64Strin
 
 $more = @{ ok = $true }
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if ($env:ROS_SPLIT -eq '1' -and -not $Raised) { $admin = $false }   # for tests: take the way over the permission question even when the rights are there
+
+# Says something while the work is going on. If nobody listens any more, this throws and the work ends.
+$script:way = $null
+function Tell($o) { $l = ConvertTo-Json $o -Compress -Depth 6; if ($script:way) { $script:way.WriteLine($l) } else { [Console]::Out.WriteLine($l); [Console]::Out.Flush() } }
+# Work that answers with more than a number. Every part gives back a table with `code` and what it found.
+$talk = @{
+  points = { Get-Points }
+  pointmake = {
+    if (-not (Get-Guard)) { return @{ code = 21 } }; $old = @((Get-Points).list | ForEach-Object { $_.seq }); $text = ((From64 $Name64) -replace '[\x00-\x1f"]', '').Trim(); if ($text.Length -gt 60) { $text = $text.Substring(0, 60) }
+    # Windows makes at most one a day unless this value says otherwise. What was there before comes back.
+    $k = (Open-Hive 'HKLM').OpenSubKey('SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore', $true); $n = 'SystemRestorePointCreationFrequency'; $was = $k.GetValue($n)
+    try { $k.SetValue($n, 0, 'DWord'); $r = Invoke-CimMethod -Namespace root/default -ClassName SystemRestore -MethodName CreateRestorePoint -Arguments @{ Description = $text; RestorePointType = [uint32]12; EventType = [uint32]100 } }
+    finally { if ($null -eq $was) { $k.DeleteValue($n, $false) } else { $k.SetValue($n, $was, 'DWord') }; $k.Close() }
+    $now = Get-Points; if ($r.ReturnValue -ne 0 -or -not @($now.list | Where-Object { $_.seq -notin $old }).Count) { $now.code = 8 }; $now
+  }
+  pointdrop = {
+    $have = @((Get-Points).list | ForEach-Object { [int]$_.seq }); if (-not $have.Count) { return @{ code = 6 } }; $newest = ($have | Measure-Object -Maximum).Maximum; $bad = 0   # the newest always stays
+    foreach ($n in $Seq -split ',') { $n = [int]$n; if ($n -eq $newest -or $n -notin $have) { $bad++; continue }; if ([Ros]::DropPoint($n) -ne 0) { $bad++ } }
+    $now = Get-Points; $now.kept = $bad; $now
+  }
+  pointon = {
+    $p = (Open-Hive 'HKLM').OpenSubKey('SOFTWARE\Policies\Microsoft\Windows NT\SystemRestore'); if ($p -and $p.GetValue('DisableSR') -eq 1) { return @{ code = 22 } }
+    [void](Invoke-CimMethod -Namespace root/default -ClassName SystemRestore -MethodName Enable -Arguments @{ Drive = "$env:SystemDrive\" })
+    $now = Get-Points; if (-not $now.on) { $now.code = 8; return $now }
+    $v = Get-CimInstance Win32_Volume -Filter "DriveLetter='$env:SystemDrive'"; if ($now.max -ge 0 -and $now.max -lt $v.Capacity * 0.02) { & "$env:SystemRoot\System32\vssadmin.exe" resize shadowstorage "/for=$env:SystemDrive" "/on=$env:SystemDrive" /maxsize=5% | Out-Null; $now = Get-Points }; $now
+  }
+  regclean = { @{ code = 0; done = @(Remove-Entries ($Marks -split ',') $Stamp $Side) } }
+  regback = { $n = [int]@(Restore-Entries $Stamp $Side)[-1]; if ($n -lt 0) { @{ code = 6 } } else { @{ code = 0; left = $n } } }
+  deep = {
+    $all = @{}; $wait = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'; $want = @($Groups -split ',')
+    foreach ($g in $want) { Tell @{ at = $g }; $sum = @{ files = 0; bytes = [long]0; left = 0 }
+      if ($g -eq 'delivery') {
+        try { Import-Module "$PSHOME\Modules\DeliveryOptimization"; $sum.bytes = [long](Get-DeliveryOptimizationStatus | Measure-Object FileSizeInCache -Sum).Sum; Delete-DeliveryOptimizationCache -Force | Out-Null; $sum.bytes -= [long](Get-DeliveryOptimizationStatus | Measure-Object FileSizeInCache -Sum).Sum; if ($sum.bytes -lt 0) { $sum.bytes = 0 } } catch { $sum.left = 1; $sum.bytes = 0 }
+      } elseif ($g -eq 'updates' -and $wait) { $sum.wait = $true }   # an update waits for a restart and may still need its files
+      elseif ($DEEP.ContainsKey($g)) { foreach ($x in $DEEP[$g]) { $r = Measure-Old $x[0] $x[1] $x[2] $true; foreach ($k in 'files', 'bytes', 'left') { $sum[$k] += $r[$k] } } }
+      $all[$g] = $sum }
+    @{ code = 0; groups = $all }
+  }
+  sleepoff = { & "$env:SystemRoot\System32\powercfg.exe" /hibernate off | Out-Null; @{ code = $(if ($LASTEXITCODE) { 8 } else { 0 }) } }
+  sleepon = { & "$env:SystemRoot\System32\powercfg.exe" /hibernate on | Out-Null; @{ code = $(if ($LASTEXITCODE) { 8 } else { 0 }) } }
+  fraglook = { Get-Frag }
+  fragrun = {
+    $kind = Get-Kind $Drive[0]; if ($Mode -eq 'deep' -and $kind -eq 'ssd') { return @{ code = 23 } }; $a = if ($kind -eq 'ssd') { $null } else { Get-Frag }
+    $jobs = if ($kind -eq 'ssd') { , '/L' } elseif ($Mode -eq 'deep') { '/D', '/X' } else { , '/O' }; $n = 0
+    foreach ($j in $jobs) { $n++; $i = New-Object Diagnostics.ProcessStartInfo "$env:SystemRoot\System32\defrag.exe", "$Drive $j /U"; $i.UseShellExecute = $false; $i.CreateNoWindow = $true; $i.RedirectStandardOutput = $true; $i.StandardOutputEncoding = [Text.Encoding]::UTF8
+      $p = [Diagnostics.Process]::Start($i); $buf = New-Object char[] 2048; $tail = ''; $pc = -1
+      try {
+        $t = $p.StandardOutput.ReadAsync($buf, 0, 2048)
+        while ($true) {
+          if ($t.Wait(1000)) { $c = $t.Result; if ($c -le 0) { break }; $tail += (-join $buf[0..($c - 1)]).Replace([string][char]0, ''); $m = [regex]::Matches($tail, '(\d{1,3})\s?%'); if ($m.Count) { $pc = [Math]::Min(100, [int]$m[$m.Count - 1].Groups[1].Value) }; if ($tail.Length -gt 40) { $tail = $tail.Substring($tail.Length - 12) }; $t = $p.StandardOutput.ReadAsync($buf, 0, 2048) }
+          Tell @{ step = $n; steps = @($jobs).Count; percent = $pc }
+        }
+        $p.WaitForExit()
+      } finally { if (-not $p.HasExited) { try { $p.Kill() } catch { } } }   # nobody listens any more: Windows' tool may be ended at any time, files stay whole
+      if ($p.ExitCode -ne 0) { return @{ code = 8 } }
+    }
+    @{ code = 0; kind = $kind; before = $a; after = $(if ($a) { Get-Frag } else { $null }) }
+  }
+}
+function Get-Points {
+  $r = @{ code = 0; list = @(); on = $false; used = -1; max = -1 }; $g = Get-Guard; if ($null -eq $g) { $r.code = 20; return $r }; $r.on = [bool]$g
+  try { $all = @(Get-CimInstance -Namespace root/default -ClassName SystemRestore) } catch { $all = @() }
+  $r.list = @($all | Sort-Object { [int]$_.SequenceNumber } -Descending | ForEach-Object { $t = [datetime]::ParseExact(([string]$_.CreationTime).Substring(0, 14), 'yyyyMMddHHmmss', [Globalization.CultureInfo]::InvariantCulture, 'AssumeUniversal, AdjustToUniversal'); @{ seq = [int]$_.SequenceNumber; name = [string]$_.Description; type = [int]$_.RestorePointType; when = [DateTimeOffset]::new($t).ToUnixTimeMilliseconds() } })
+  try { $v = Get-CimInstance Win32_Volume -Filter "DriveLetter='$env:SystemDrive'"; foreach ($s in Get-CimInstance Win32_ShadowStorage) { if ($s.Volume.DeviceID -eq $v.DeviceID) { $r.used = [long]$s.UsedSpace; $r.max = if ($s.MaxSpace -gt [long]::MaxValue) { [long]$v.Capacity } else { [long]$s.MaxSpace } } } } catch { }
+  $r
+}
+function Get-Frag {
+  $v = Get-CimInstance Win32_Volume -Filter "DriveLetter='$Drive'" | Where-Object DriveType -eq 3; if (-not $v) { return @{ code = 6 } }
+  $r = Invoke-CimMethod -InputObject $v -MethodName DefragAnalysis; if ($r.ReturnValue -ne 0 -or -not $r.DefragAnalysis) { return @{ code = 8 } }; $d = $r.DefragAnalysis
+  @{ code = 0; files = [int]$d.FilePercentFragmentation; free = [int]$d.FreeSpacePercentFragmentation; total = [int]$d.TotalPercentFragmentation; pieces = [double]$d.AverageFragmentsPerFile; broken = [long]$d.TotalFragmentedFiles; advice = [bool]$r.DefragRecommended }
+}
 # The work only an administrator may do. Each part answers with a number: 0 done, 10 done after a restart, the others say why not.
 $work = @{
   # Drivers from Microsoft's Windows Update, chosen by their numbers. Windows itself checks who signed them.
@@ -72,7 +147,8 @@ $device = {
   & "$env:SystemRoot\System32\pnputil.exe" $how $id | Out-Null; switch ($LASTEXITCODE) { 0 { 0 } 3010 { 10 } default { 8 } }
 }
 try {
-  if ($What -in 'trim','standby','combine','hold') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
+  if ($talk.ContainsKey($What)) { . (Join-Path $PSScriptRoot 'care.ps1'); Import-Module "$PSHOME\Modules\CimCmdlets" }
+  if ($What -in 'trim','standby','combine','hold','regclean','pointdrop','fragrun') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
   switch ($What) {
     'startup' {
       # The same switch Task Manager uses: the entry stays, Windows just skips it
@@ -136,6 +212,31 @@ try {
       }
       $more.code = $code
     }
+    { $talk.ContainsKey($_) } {
+      $direct = $admin -or ($What -in 'regclean', 'regback' -and $Side -eq 'HKCU')   # a person's own entries need no permission
+      if ($direct) {
+        if ($Raised) { $c = New-Object IO.Pipes.NamedPipeClientStream '.', $Pipe, 'Out'; $c.Connect(20000); $script:way = New-Object IO.StreamWriter $c, ([Text.UTF8Encoding]::new($false)); $script:way.AutoFlush = $true }
+        $r = $null; try { $r = @(& $talk[$What])[-1] } catch { if ($Raised) { try { Tell @{ result = @{ code = 8 } } } catch { }; exit 0 }; throw }
+        if ($Raised) { Tell @{ result = $r }; $script:way.Dispose(); exit 0 }; $more.data = $r
+      } elseif ($Raised) { exit 3 }
+      else {
+        # The part with administrator rights answers through a pipe with a random name that only this run knows
+        $name = 'ros-' + [guid]::NewGuid().ToString('N'); $srv = New-Object IO.Pipes.NamedPipeServerStream $name, 'In', 1, 'Byte', 'Asynchronous'; $pass = "-Pipe $name"
+        foreach ($k in 'Marks', 'Stamp', 'Side', 'Seq', 'Groups', 'Drive', 'Mode') { $v = Get-Variable $k -ValueOnly; if ($v) { $pass += " -$k $v" } }; if ($Name64 -match '^[A-Za-z0-9+/=]+$') { $pass += " -Name64 $Name64" }   # all of these were checked at the top
+        try { $p = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`" -What $What $pass -Raised" -Verb RunAs -WindowStyle Hidden -PassThru } catch { throw 'Permission was not given, so nothing was changed.' }
+        $c = $srv.WaitForConnectionAsync(); while (-not $c.Wait(200)) { if ($p.HasExited -and -not $c.Wait(500)) { throw 'Windows did not allow this.' } }
+        $in = New-Object IO.StreamReader $srv, ([Text.UTF8Encoding]::new($false))
+        while ($null -ne ($l = $in.ReadLine())) { if ($l.StartsWith('{"result":')) { $more.data = (ConvertFrom-Json $l).result } else { [Console]::Out.WriteLine($l); [Console]::Out.Flush() } }
+        if (-not $more.data) { throw 'Windows did not finish this change.' }
+      }
+      $more.code = [int]$more.data.code
+    }
+    'endquiet' {
+      # A browser that has no window any more but goes on in the background. With a window it is never ended.
+      $path = From64 $Key64; if ($path -notmatch '\\(chrome|msedge|brave|vivaldi|firefox)\.exe$') { throw 'That is not a browser.' }; $me = (Get-Process -Id $PID).SessionId
+      $all = @(Get-Process | Where-Object { $_.SessionId -eq $me -and $_.Path -eq $path }); if (@($all | Where-Object { $_.MainWindowHandle -ne 0 }).Count) { throw 'The browser still has a window open.' }
+      $all | Stop-Process -Force -ErrorAction SilentlyContinue; $more.count = $all.Count
+    }
     'flushdns' { & "$env:SystemRoot\System32\ipconfig.exe" /flushdns | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'Windows did not allow this.' } }
     'hold' {
       # Only programs of this person, only if it is still the same program, and never a part of Windows
@@ -161,5 +262,5 @@ try {
       if ($p) { $p.WaitForExit(600000) | Out-Null }
     }
   }
-  ConvertTo-Json $more -Compress
+  ConvertTo-Json $more -Compress -Depth 7
 } catch { if ($Raised) { exit 3 }; ConvertTo-Json @{ error = $_.Exception.Message } -Compress }

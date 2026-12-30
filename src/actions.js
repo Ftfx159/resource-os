@@ -8,10 +8,10 @@ const privacy = require('./privacy');
 const updates = require('./updates');
 const files = require('./files');
 const leftovers = require('./leftovers');
-const os = require('node:os');
+const os = require('node:os'), browsers = require('./browsers'), { spawn } = require('node:child_process');
 
 // What the numbers of change-pc.ps1 mean
-const WHY = { 3: 'Windows did not allow this.', 6: 'It is not there any more. Look again.', 7: 'The download did not finish. Check your internet connection and try again.', 8: 'Windows could not finish this. Restart the PC and try again.', 14: 'Some were installed, but not all. Look again to see which are left.', 9: 'Windows is installing something else. Try again in a few minutes.', 13: 'Windows found damaged files that it could not repair. Settings, System, Recovery offers “Fix problems using Windows Update”.' };
+const WHY = { 20: 'This Windows has no restore points.', 21: 'Restore points are switched off. Switch them on first.', 22: 'Your company or school has switched restore points off.', 23: 'This drive has no moving parts. Defragmenting would only wear it out.', 3: 'Windows did not allow this.', 6: 'It is not there any more. Look again.', 7: 'The download did not finish. Check your internet connection and try again.', 8: 'Windows could not finish this. Restart the PC and try again.', 14: 'Some were installed, but not all. Look again to see which are left.', 9: 'Windows is installing something else. Try again in a few minutes.', 13: 'Windows found damaged files that it could not repair. Settings, System, Recovery offers “Fix problems using Windows Update”.' };
 const FIX = {
   dns: { what: 'flushdns', title: 'Cleared the saved website addresses', text: 'The saved answers are gone. Windows asks for fresh ones from now on.' },
   chkdsk: { what: 'chkdsk', title: 'Checked the file system', text: 'Windows checked the drive and found no damage.' },
@@ -30,6 +30,35 @@ function changePc(...args) {
         if (r?.ok) resolve(r); else reject(new Error(r?.error || 'Windows did not finish this change.'));
       });
   });
+}
+
+// The same, for work that tells how far it is. `hear` gets every line; `stopped` ends it, which these Windows tools allow at any time.
+function changeLive(hear, stopped, ...args) {
+  return new Promise((resolve, reject) => {
+    try { checks.sound(); } catch (e) { return reject(e); } checks.forget();
+    const c = spawn(checks.POWERSHELL, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', checks.script('change-pc.ps1'), ...args], { windowsHide: true, env: checks.cleanEnv(), stdio: ['ignore', 'pipe', 'ignore'] }); let rest = '', end = null, cut = false;
+    const kill = () => { cut = true; execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32\\taskkill.exe'), ['/PID', String(c.pid), '/T', '/F'], { windowsHide: true }, () => c.kill()); };
+    const look = setInterval(() => { if (stopped() && !cut) kill(); }, 300), most = setTimeout(kill, 12 * 3600000), over = () => { clearInterval(look); clearTimeout(most); };
+    c.stdout.setEncoding('utf8').on('data', (d) => { const l = (rest += d).split('\n'); rest = l.pop(); for (const x of l) { let o; try { o = JSON.parse(x); } catch { continue; } if ('ok' in o || 'error' in o) end = o; else hear(o); } });
+    c.on('error', (e) => { over(); reject(e); }).on('close', () => { over(); if (end?.ok) return resolve(end); if (cut) return resolve({ ok: true, stopped: true, code: 0 }); reject(new Error(end?.error || 'Windows did not finish this change.')); });
+  });
+}
+const right = ({ code, data }) => { if (code) throw new Error(WHY[code] || 'Windows could not finish this. Restart the PC and try again.'); return data; };
+// Takes chosen entries out of the registry: the person's own ones first, then, with permission, those for everyone. `undo` holds what brings them back.
+async function takeOut(entries) {
+  const stamp = String(Date.now()), sides = [], done = new Set(); let refused = null;
+  for (const [side, all] of [['HKCU', false], ['HKLM', true]]) {
+    const ids = entries.filter((e) => e.all === all).map((e) => e.id).slice(0, 400); if (!ids.length) continue;
+    try { const d = right(await changePc('-What', 'regclean', '-Side', side, '-Stamp', stamp, '-Marks', ids.join(','))), l = [d.done].flat().filter(Boolean); if (l.length) sides.push(side); l.forEach((i) => done.add(i)); } catch (e) { refused = e; }
+  }
+  if (!done.size) throw refused || new Error('Windows did not allow this change.'); return { undo: { stamp, sides }, done, refused: refused?.message };
+}
+async function putBack({ stamp, sides }) { for (const side of sides) { const { code, data } = await changePc('-What', 'regback', '-Side', side, '-Stamp', stamp); if (code) throw new Error(code === 6 ? 'The backup of this change is no longer there.' : WHY[code]); if (data.left) throw new Error('Windows did not allow all of this. Some settings may still be changed.'); } }
+// A browser must be closed first. One that only goes on in the background, without a window, is ended.
+async function shut(conf, procs = () => checks.readPc('procs')) {
+  const mine = async () => (await procs()).filter((p) => path.win32.basename(p.path || '').toLowerCase() === conf.exe); let l = await mine(); if (!l.length) return;
+  if (l.some((p) => p.open?.length)) throw new Error(`Close all windows of ${conf.name} first, then try again.`);
+  for (const p of l) await changePc('-What', 'endquiet', '-Key64', b64(p.path)); await new Promise((r) => setTimeout(r, 1200)); l = await mine(); if (l.length) throw new Error(`Close all windows of ${conf.name} first, then try again.`);
 }
 
 // Deletes files inside `root` that are older than `olderThan`; a folder there with anything newer inside stays whole. Links are never followed or removed, and files in use are left.
@@ -86,7 +115,47 @@ async function appsBack(ids, report = () => {}) {
   return left.length ? { store: left[0].store, name: left[0].name, left: left.length } : null;
 }
 
-module.exports = (timeline) => ({
+module.exports = (timeline, hold = '') => ({
+  // Restore points: looking at them already needs permission, that is how Windows guards them
+  async points() { return right(await changePc('-What', 'points')); },
+  async pointOn() { const r = right(await changePc('-What', 'pointon')); await timeline.add({ kind: 'point', title: 'Switched restore points on' }); return r; },
+  async pointMake(name) { const text = String(name || '').trim().slice(0, 60) || 'Resource OS', r = right(await changePc('-What', 'pointmake', '-Name64', b64(text))); await timeline.add({ kind: 'point', title: `Made a restore point: ${text}` }); return r; },
+  async pointDrop(seqs) {
+    const l = (Array.isArray(seqs) ? seqs : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 200); if (!l.length) throw new Error('Nothing was chosen.');
+    const r = right(await changePc('-What', 'pointdrop', '-Seq', l.join(','))), n = l.length - r.kept; if (n < 1) throw new Error('Windows kept them. The newest restore point always stays.');
+    await timeline.add({ kind: 'point', title: `Deleted ${n} older restore point${n === 1 ? '' : 's'}` }); return { ...r, gone: n };
+  },
+  // Dead entries of the registry, each copied before it is taken out
+  async registry(ids) {
+    const l = (await checks.readPc('dead')).filter((e) => Array.isArray(ids) && ids.includes(e.id)); if (!l.length) throw new Error('Nothing was chosen.'); const r = await takeOut(l);
+    await timeline.add({ kind: 'registry', title: `Cleaned ${r.done.size} dead registry entr${r.done.size === 1 ? 'y' : 'ies'}`, undo: { registry: r.undo } }); return { done: r.done.size, left: l.length - r.done.size, why: r.refused };
+  },
+  async deep(ids, { report = () => {} } = {}) {
+    const know = ['updates', 'delivery', 'dumps', 'logs'], l = know.filter((k) => Array.isArray(ids) && ids.includes(k)); if (!l.length) throw new Error('Nothing was chosen.'); const before = (await checks.pc()).diskFree;
+    const { groups } = right(await changeLive((o) => { if (o.at) report({ at: o.at, step: l.indexOf(o.at) + 1, steps: l.length }); }, () => false, '-What', 'deep', '-Groups', l.join(','))), sum = { files: 0, bytes: 0, left: 0 }; for (const g of Object.values(groups)) for (const k in sum) sum[k] += g[k] || 0;
+    const after = (await checks.pc()).diskFree; await timeline.add({ kind: 'clean', title: 'Deep clean of Windows files', ...sum, before, after }); return { ...sum, before, after, waits: Boolean(groups.updates?.wait) };
+  },
+  async sleepFile(on) { const before = (await checks.pc()).diskFree; right(await changePc('-What', on ? 'sleepon' : 'sleepoff')); const after = (await checks.pc()).diskFree; await timeline.add({ kind: 'sleep', title: `Switched hibernation ${on ? 'on' : 'off'}`, undo: { sleep: !on } }); return { before, after }; },
+  async fragLook(drive) { if (!/^[A-Z]:$/.test(drive)) throw new Error('Nothing was chosen.'); return right(await changePc('-What', 'fraglook', '-Drive', drive)); },
+  async fragRun(drive, mode, { report = () => {}, stopped = () => false } = {}) {
+    if (!/^[A-Z]:$/.test(drive) || !['best', 'deep'].includes(mode)) throw new Error('Nothing was chosen.');
+    const r = await changeLive((o) => { if (o.step) report({ step: o.step, steps: o.steps, percent: o.percent }); }, stopped, '-What', 'fragrun', '-Drive', drive, '-Mode', mode); if (r.stopped) return { stopped: true };
+    const d = right(r); await timeline.add({ kind: 'drive', title: `Optimized drive ${drive}` }); return d;
+  },
+  async browserClean(id, what, last) {
+    const conf = browsers.LIST.find((b) => b.id === id); if (!conf || !last?.some((b) => b.id === id)) throw new Error('Look again first, then choose.'); await shut(conf); const before = (await checks.pc()).diskFree, r = await browsers.clean(conf, what, cleanFolder);
+    await timeline.add({ kind: 'clean', title: `Cleaned ${conf.name}: ${['cache', 'history', 'cookies'].filter((k) => what.includes(k)).map((k) => ({ cache: 'stored pages', history: 'history', cookies: 'cookies' })[k]).join(', ')}`, ...r, before, after: (await checks.pc()).diskFree }); return r;
+  },
+  async addon(id, profile, addon, last) {
+    const { b, conf } = browsers.find(last || [], id, profile), a = b.profiles.find((p) => p.id === profile)?.addons.find((x) => x.id === addon); if (!a) throw new Error('Look again first, then choose.'); await shut(conf);
+    let reg = null; if (a.marks.length) { const r = await takeOut(a.marks); if (r.done.size < a.marks.length) { await putBack(r.undo).catch(() => {}); throw new Error(r.refused || 'Windows did not allow this change.'); } reg = r.undo; }
+    const moved = []; try { for (const f of a.files) { const to = path.join(hold, `${Date.now()}`, path.basename(f)); await browsers.shift(f, to); moved.push({ from: f, to }); } } catch { for (const m of moved) await browsers.shift(m.to, m.from).catch(() => {}); if (reg) await putBack(reg).catch(() => {}); throw new Error(`Close all windows of ${conf.name} first, then try again.`); }
+    await timeline.add({ kind: 'addon', title: `Removed the add-on ${a.name} from ${conf.name}`, undo: { addon: { browser: id, moved, reg } } }); return { name: a.name };
+  },
+  async siteQuiet(id, profile, sites, last) {
+    const { b, conf, dir } = browsers.find(last || [], id, profile), l = (b.profiles.find((p) => p.id === profile)?.sites || []).filter((s) => Array.isArray(sites) && sites.includes(s)); if (!l.length || conf.fox) throw new Error('Nothing was chosen.'); await shut(conf);
+    const was = await browsers.quietSites(dir, l); await timeline.add({ kind: 'sites', title: `Stopped messages from ${l.length === 1 ? l[0] : `${l.length} websites`} in ${conf.name}`, undo: { sites: { browser: id, profile, was } } }); return { count: l.length };
+  },
   // `sizes` is what was counted on the page, so the bar can show how far it really is
   async clean(ids, { sizes = {}, report = () => {}, stopped = () => false } = {}) {
     const groups = checks.GROUPS.filter((g) => Array.isArray(ids) && ids.includes(g.id));
@@ -230,6 +299,13 @@ module.exports = (timeline) => ({
     if (e.undo.builtin) return (await appsBack([e.undo.builtin])) || timeline.undone(id);
     if (e.undo.debloat) { await setBack(e.undo.debloat.privacy); return (await appsBack(e.undo.debloat.apps, report)) || timeline.undone(id); }
     if (e.undo.privacy) { await setBack(e.undo.privacy); return timeline.undone(id); }
+    if (e.undo.registry) { await putBack(e.undo.registry); return timeline.undone(id); }
+    if ('sleep' in e.undo) { right(await changePc('-What', e.undo.sleep ? 'sleepon' : 'sleepoff')); return timeline.undone(id); }
+    if (e.undo.sites) { const { conf, dir } = browsers.find([{ id: e.undo.sites.browser }], e.undo.sites.browser, e.undo.sites.profile); await shut(conf); await browsers.sitesBack(dir, e.undo.sites.was); return timeline.undone(id); }
+    if (e.undo.addon) {
+      const { browser, moved, reg } = e.undo.addon, conf = browsers.LIST.find((b) => b.id === browser), under = (p, root) => path.resolve(p).toLowerCase().startsWith(path.resolve(root).toLowerCase() + path.sep); if (!conf || !moved.every((m) => under(m.from, conf.root) && under(m.to, hold))) throw new Error('This change cannot be undone here.'); await shut(conf);
+      for (const m of moved) { if (await browsers.there(m.from)) continue; if (!(await browsers.there(m.to))) throw new Error('The backup of this change is no longer there.'); await browsers.shift(m.to, m.from); } if (reg) await putBack(reg); return timeline.undone(id);
+    }
     if (e.undo.block) { const { code } = await changePc('-What', 'unblock', '-Key64', b64(e.undo.block)); if (code && code !== 6) throw new Error(WHY[code] || 'Windows did not allow this.'); return timeline.undone(id); } // 6 = the rule is gone already
     const x = (await checks.startup()).find((s) => s.id === e.undo.startup);
     if (!x) throw new Error('That program is no longer in the startup list.');
@@ -237,4 +313,4 @@ module.exports = (timeline) => ({
     return timeline.undone(id);
   },
 });
-Object.assign(module.exports, { cleanFolder, b64, changePc });
+Object.assign(module.exports, { cleanFolder, b64, changePc, changeLive, shut });
