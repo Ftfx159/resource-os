@@ -1,9 +1,10 @@
 # The only script that changes something on the PC. Each run does one thing the user asked for. Prints JSON.
 param(
-  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold')][string]$What,
+  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold','flushdns','driver','restartdevice','enabledevice','chkdsk','repair')][string]$What,
   [string]$Name64, [ValidateSet('on','off')][string]$To, [string]$Key64, [ValidatePattern('^[A-Za-z0-9.]+_[a-z0-9]{13}$')][string]$Family,
   [ValidatePattern('^[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*(;[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*)*$')][string]$Set,   # adid=0;start=0,x where x = not set
   [ValidatePattern('^\d{1,9}-\d{15,20}(,\d{1,9}-\d{15,20})*$')][string]$Ids,   # process number and the moment it started
+  [ValidatePattern('^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(,[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}){0,39}$')][string]$Update,   # numbers of driver updates
   [switch]$Raised,
   [string]$Base = 'HKCU:\Software\Microsoft\Windows\CurrentVersion'   # another place, for tests
 )
@@ -16,6 +17,44 @@ $ErrorActionPreference = 'Stop'
 function From64($s) { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($s)) }
 
 $more = @{ ok = $true }
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+# The work only an administrator may do. Each part answers with a number: 0 done, 10 done after a restart, the others say why not.
+$work = @{
+  # Drivers from Microsoft's Windows Update, chosen by their numbers. Windows itself checks who signed them.
+  driver = {
+    if (-not $Update) { return 6 }
+    $s = New-Object -ComObject Microsoft.Update.Session; $c = New-Object -ComObject Microsoft.Update.UpdateColl; $want = $Update -split ','
+    foreach ($x in $s.CreateUpdateSearcher().Search("IsInstalled=0 and Type='Driver' and IsHidden=0").Updates) { if ([string]$x.Identity.UpdateID -in $want) { if (-not $x.EulaAccepted) { $x.AcceptEula() }; [void]$c.Add($x) } }
+    if (-not $c.Count) { return 6 }
+    $d = $s.CreateUpdateDownloader(); $d.Updates = $c; if ([int]$d.Download().ResultCode -ne 2) { return 7 }
+    $i = $s.CreateUpdateInstaller(); if ($i.IsBusy) { return 9 }; $i.Updates = $c; $r = $i.Install()
+    if ([int]$r.ResultCode -eq 3) { return 14 }; if ([int]$r.ResultCode -ne 2) { return 8 }; if ($r.RebootRequired) { return 10 }; 0
+  }
+  restartdevice = { & $device '/restart-device' }
+  enabledevice = { & $device '/enable-device' }
+  # Looks at the file system while Windows runs, and repairs what can be repaired without a restart
+  chkdsk = { & "$env:SystemRoot\System32\chkdsk.exe" $env:SystemDrive /scan | Out-Null; switch ($LASTEXITCODE) { 0 { 0 } 1 { 11 } default { 12 } } }
+  # Windows checks its own files. If it cannot repair them, it fetches fresh ones from Windows Update and checks again.
+  # What sfc did is read from Windows' own record, because its exit number does not say it.
+  repair = {
+    $sfc = {
+      $from = (Get-Date).AddSeconds(-2); & "$env:SystemRoot\System32\sfc.exe" /scannow | Out-Null; $seen = $false; $fixed = $false; $left = $false
+      foreach ($log in @(Get-ChildItem "$env:SystemRoot\Logs\CBS" -Filter '*.log' | Where-Object { $_.LastWriteTime -ge $from })) {
+        $f = [IO.File]::Open($log.FullName, 'Open', 'Read', 'ReadWrite, Delete'); $t = New-Object IO.StreamReader $f
+        try { while ($null -ne ($l = $t.ReadLine())) { if ($l.Contains('[SR]') -and $l.Length -gt 19 -and $l.Substring(0, 19) -ge $from.ToString('yyyy-MM-dd HH:mm:ss')) { $seen = $true; if ($l.Contains('Cannot repair member file')) { $left = $true } elseif ($l -match 'Repair(ing corrupted|ed) file') { $fixed = $true } } } } finally { $t.Dispose() }
+      }
+      if (-not $seen) { 8 } elseif ($left) { 13 } elseif ($fixed) { 11 } else { 0 }
+    }
+    $n = @(& $sfc)[-1]; if ($n -ne 13) { return $n }
+    & "$env:SystemRoot\System32\Dism.exe" /Online /Cleanup-Image /RestoreHealth /Quiet /NoRestart | Out-Null; $n = @(& $sfc)[-1]; if ($n -eq 0) { 11 } else { $n }
+  }
+}
+$device = {
+  param($how)
+  $id = From64 $Key64; Import-Module "$PSHOME\Modules\CimCmdlets"   # only a device that is really there
+  if ($id -match '["\r\n]' -or -not (Get-CimInstance Win32_PnPEntity | Where-Object { $_.DeviceID -eq $id })) { return 6 }
+  & "$env:SystemRoot\System32\pnputil.exe" $how $id | Out-Null; switch ($LASTEXITCODE) { 0 { 0 } 3010 { 10 } default { 8 } }
+}
 try {
   if ($What -in 'trim','standby','combine','hold') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
   switch ($What) {
@@ -63,7 +102,6 @@ try {
     }
     { $_ -in 'standby','combine' } {
       # Only an administrator may do this, so Windows asks for permission first
-      $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
       if ($admin) { $r = if ($What -eq 'standby') { [Ros]::ClearStandby() } else { [Ros]::Combine() }; if ($Raised) { if ($r -ge 0) { exit 0 } else { exit 3 } }; if ($r -lt 0) { throw 'Windows did not allow this.' } }
       elseif ($Raised) { exit 3 }
       else {
@@ -71,6 +109,18 @@ try {
         if ($p.ExitCode -ne 0) { throw 'Windows did not allow this.' }
       }
     }
+    { $work.ContainsKey($_) } {
+      if ($admin) { $code = [int](@(& $work[$What])[-1]); if ($Raised) { exit $code } }
+      elseif ($Raised) { exit 3 }
+      else {
+        # Only numbers and coded text are passed on, so nothing in them can become a command
+        $pass = if ($Update) { "-Update $Update" } elseif ($Key64 -match '^[A-Za-z0-9+/=]+$') { "-Key64 $Key64" } else { '' }
+        try { $p = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`" -What $What $pass -Raised" -Verb RunAs -WindowStyle Hidden -PassThru -Wait } catch { throw 'Permission was not given, so nothing was changed.' }
+        $code = [int]$p.ExitCode
+      }
+      $more.code = $code
+    }
+    'flushdns' { & "$env:SystemRoot\System32\ipconfig.exe" /flushdns | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'Windows did not allow this.' } }
     'hold' {
       # Only programs of this person, only if it is still the same program, and never a part of Windows
       $me = (Get-Process -Id $PID).SessionId; $done = @()
@@ -90,4 +140,4 @@ try {
     }
   }
   ConvertTo-Json $more -Compress
-} catch { ConvertTo-Json @{ error = $_.Exception.Message } -Compress }
+} catch { if ($Raised) { exit 3 }; ConvertTo-Json @{ error = $_.Exception.Message } -Compress }

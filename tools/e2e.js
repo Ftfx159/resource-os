@@ -59,8 +59,8 @@ app.whenReady().then(async () => {
       await js(`(()=>{const b=document.querySelector('.search');b.value='ubuntu';b.dispatchEvent(new Event('input'))})()`); await until(`/match/.test(document.querySelector('.found').textContent)`, 'search'); await wait(800); await shot('store-search'); assert.match(await js(`document.querySelector('.app').textContent`), /ubuntu/i);
     });
     await step('the check-up gives answers and saves a report', async () => {
-      await go('checkup'); assert.ok(await js(`document.querySelectorAll('.state').length`) >= 8); await shot('checkup');
-      const f = path.join(out, 'report.html'); require('electron').dialog.showSaveDialog = async () => ({ filePath: f }); await js(`document.querySelector('.head .btn').click();0`); await until(`${dlg}.open`, 'saved'); await press(0); assert.match(fs.readFileSync(f, 'utf8'), /PC check-up/);
+      await go('checkup'); assert.ok(await js(`document.querySelectorAll('.state').length`) >= 8); assert.ok(await js(`document.querySelectorAll('.sec').length`) > 5, 'every part of the PC is there'); await shot('checkup');
+      const f = path.join(out, 'report.html'); require('electron').dialog.showSaveDialog = async () => ({ filePath: f }); await js(`[...document.querySelectorAll('.head .btn')].at(-1).click();0`); await until(`${dlg}.open`, 'saved'); await press(0); assert.match(fs.readFileSync(f, 'utf8'), /PC check-up/);
     });
     await step('What changed notices a new startup program and task', async () => {
       await go('changes'); await js(`document.querySelector('.head .btn').click();0`); await wait(500); await until(`document.querySelector('[data-page="changes"]')?.dataset.ready && !document.querySelector('.head .btn').disabled`, 'fresh'); assert.ok(await js(`/Nothing changed/.test(document.querySelector('#main').textContent)`));

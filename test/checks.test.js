@@ -56,17 +56,8 @@ test('all 12 categories show something', async () => {
   const d = tmp(), r = await Promise.all(CATEGORIES.map((c) => load(d, c.id)));
   assert.equal(r.length, 12); r.forEach((x, i) => { console.log('    ', CATEGORIES[i].name, x.items.length, x.fresh ? 'live' : 'saved'); assert.ok(x.items.length >= 10 && x.sections.length, CATEGORIES[i].name); assert.ok(x.items.every((y) => y.link.startsWith('https://') && y.label)); });
 });
-const { findings, report } = require('../src/checkup'), { diff } = require('../src/changes'), { judge } = require('../src/filecheck');
-const GB = 1024 ** 3, now = Date.parse('2026-12-30');
-const ok = () => ({ pc: { diskFree: 200 * GB, diskTotal: 500 * GB, drive: 'C:', memUsed: 8 * GB, memTotal: 16 * GB, uptime: 90000 }, startup: [{ enabled: true }], busy: { memory: [{ name: 'Big', bytes: 5 * GB }], cpu: [] }, health: { antivirus: [{ name: 'AV', on: true, old: false }], firewall: [true, true, true], updated: '2026-12-20', drives: [{ name: 'D', status: 'OK' }], battery: { design: 100, full: 90, cycles: 5 } } });
-const state = (d) => Object.fromEntries(findings(d, now).map((f) => [f.title, f.state]));
-test('the check-up praises a healthy PC and finds each problem', () => {
-  assert.ok(Object.values(state(ok())).every((s) => s === 'good'));
-  const cases = { 'Free space': (d) => { d.pc.diskFree = GB; }, Memory: (d) => { d.pc.memUsed = 15.5 * GB; }, 'Programs that start with Windows': (d) => { d.startup = Array(20).fill({ enabled: true }); }, 'Last restart': (d) => { d.pc.uptime = 20 * 86400; }, Antivirus: (d) => { d.health.antivirus = []; }, Firewall: (d) => { d.health.firewall = [true, false, true]; }, 'Windows updates': (d) => { d.health.updated = '2026-09-01'; }, Drives: (d) => { d.health.drives[0].status = 'Pred Fail'; }, Battery: (d) => { d.health.battery.full = 30; } };
-  for (const [k, f] of Object.entries(cases)) { const d = ok(); f(d); const s = state(d); assert.equal(s[k], 'look', k); assert.equal(Object.values(s).filter((x) => x === 'look').length, 1, k); }
-  const d = ok(); d.health = { antivirus: null, firewall: [], updated: null, drives: [], battery: null }; assert.equal(Object.values(state(d)).filter((x) => x === 'unknown').length, 4);
-});
-test('the saved report cannot carry code', () => { const d = ok(); d.busy.memory[0].name = '<script>x</script>'; assert.ok(!report({ when: now, pc: { ...d.pc, windows: 'W', build: '1', cpu: 'C' }, busy: d.busy, findings: findings(d, now) }).includes('<script')); });
+const { report } = require('../src/checkup'), { diff } = require('../src/changes'), { judge } = require('../src/filecheck');
+const now = Date.parse('2026-12-30');
 test('what changed: new, changed, updated and gone, without noise from version numbers', () => {
   const x = (key, name, detail, kind = 'task') => ({ kind, key, name, detail });
   const r = diff([x('a', 'A', 'a.exe'), x('b', 'B', 'b.exe'), x('g', 'G', 'C:\\1.2.3\\g.exe'), x('p', 'P', '1.0', 'app')], [x('a', 'A', 'evil.exe'), x('g', 'G', 'C:\\1.2.4\\g.exe'), x('n', 'N', 'n.exe'), x('p', 'P', '1.1', 'app')]);

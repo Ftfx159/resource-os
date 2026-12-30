@@ -7,10 +7,11 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header class="bar"><img src="icon.svg" alt="" width="20" height="20"><span>Resource OS</span><button id="theme" aria-label="Switch to the dark look"><svg class="i moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/></svg><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M5 19l1.700-1.700M17.300 6.700L19 5"/></svg></button></header>
+<header class="bar"><img src="icon.svg" alt="" width="20" height="20"><span>Resource OS</span><button id="lang-b" aria-haspopup="menu" aria-expanded="false" aria-controls="langs"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span id="lang-n">English (US)</span><svg class="i down" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></span></button><button id="theme" aria-label="Switch to the dark look"><svg class="i moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/></svg><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M5 19l1.700-1.700M17.300 6.700L19 5"/></svg></button></header>
+<div id="langs" role="menu" aria-label="Language" hidden></div>
 <nav class="side" aria-label="Main"><button id="find" class="find" aria-haspopup="dialog">Find a tool<kbd>Ctrl K</kbd></button><div id="nav"></div><p id="net" class="net" role="status"></p></nav>
 <main id="main" tabindex="-1"></main>
-<footer class="by">Powered by FTFx Tech Solutions (OPC) Private Limited</footer>
+<footer class="by"><span>Powered by FTFx Tech Solutions (OPC) Private Limited</span><span id="ver"></span></footer>
 <dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t"></h2><p></p><div class="acts"><button class="btn">OK</button><button class="btn alt">Cancel</button></div></dialog>
 <dialog id="jump" aria-label="Find a tool"><input id="jump-q" class="search" type="text" role="combobox" aria-expanded="true" aria-controls="jump-l" aria-autocomplete="list" aria-label="What would you like to do?" placeholder="What would you like to do?" autocomplete="off" spellcheck="false"><div id="jump-l" role="listbox" aria-label="Tools"></div></dialog>
 <script src="lang.js"></script>

@@ -4,13 +4,14 @@ const out = path.resolve(process.argv[2]); fs.mkdirSync(out, { recursive: true }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), kill = setTimeout(() => { console.log('TIMED OUT'); app.exit(2); }, 170000);
 app.setPath('userData', fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ros-shots-'))); const only = Number(process.argv[3]) || 0, pages = process.argv[4]?.split(',');
 require('../src/main.js'); if (process.env.ROS_LOOK) nativeTheme.themeSource = process.env.ROS_LOOK; // light or dark
+if (process.env.ROS_LANG) fs.writeFileSync(path.join(app.getPath('userData'), 'prefs.json'), JSON.stringify({ lang: process.env.ROS_LANG }));
 app.whenReady().then(async () => {
   let w; while (!(w = BrowserWindow.getAllWindows()[0])) await wait(50);
   let bad = 0; w.webContents.on('console-message', (e) => { if (e.level === 'error' && !/ERR_|Failed to load resource/.test(e.message)) { bad++; console.log('CONSOLE', e.message); } });
   await wait(1500); const js = (c) => w.webContents.executeJavaScript(c);
   for (const [width, height] of [[1240, 800], [900, 600]].filter(([x]) => !only || x === only)) for (const id of ['home', 'debloat', 'live', 'store', 'checkup', 'changes', 'file', 'access', 'network', 'win11', 'move', 'clean', 'files', 'updates', 'privacy', 'startup', 'apps', 'windows', 'space', 'time', 'about', 'memory', 'details', 'speed', 'battery', 'drivers', 'score', 'watch', 'game'].filter((x) => !pages || pages.includes(x))) {
     w.setSize(width, height); await js(`show('${id}');0`);
-    for (let i = 0; i < 400 && !(await js(`document.querySelector('[data-page="${id}"]')?.dataset.ready && !/Checking/.test(document.querySelector('.n')?.textContent||'') && ![...document.querySelectorAll('.n,.btn')].some(e=>e.textContent==='Checking')`)); i++) await wait(300);
+    for (let i = 0; i < 400 && !(await js(`document.querySelector('[data-page="${id}"]')?.dataset.ready && !/Checking/.test(document.querySelector('.n')?.textContent||'') && ![...document.querySelectorAll('.n,.btn')].some(e=>e.textContent==='Checking') && ![...document.querySelectorAll('[data-diag]')].some(e=>e.dataset.state!=='done')`)); i++) await wait(300);
     await wait(id === 'live' ? 9000 : id === 'store' ? 1500 : 900);
     const r = await js(`(()=>{const m=document.querySelector('#main');return{ready:document.querySelector('[data-page]').dataset.ready,spill:m.scrollWidth>m.clientWidth+1,bars:['#main','.side'].some(q=>{const e=document.querySelector(q);return e.offsetWidth-e.clientWidth>2}),by:/Powered by FTFx/.test(document.querySelector('.by').innerText),cut:[...document.querySelectorAll('.tile b,.hero h2,.btn,.side button')].filter(e=>e.scrollWidth>e.clientWidth+1).length,small:[...document.querySelectorAll('button')].filter(b=>b.offsetHeight&&b.offsetHeight<44&&!b.closest('dialog')).length,rows:document.querySelectorAll('.row,.app').length}})()`);
     if (r.ready !== '1' || r.spill || r.cut || r.small || r.bars || !r.by) bad++; console.log(width, id, JSON.stringify(r));
