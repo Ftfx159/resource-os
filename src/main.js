@@ -8,7 +8,7 @@ const write = require('./save');
 const store = require('./store');
 const timeline = require('./history')(app.getPath('userData'));
 const actions = require('./actions')(timeline);
-const { checkup, report } = require('./checkup');
+const { report } = require('./checkup'), diagnosis = require('./diagnose'), learn = require('./learn')(app.getPath('userData'));
 const changes = require('./changes')(app.getPath('userData'));
 const { check } = require('./filecheck');
 const quiet = require('./quiet')(app.getPath('userData')), measure = require('./measure')(app.getPath('userData')), game = require('./game')(app.getPath('userData'), (...a) => require('./actions').changePc(...a));
@@ -21,7 +21,9 @@ const CAN_CHANGE = app.isPackaged || process.env.ROS_CHANGES === '1';
 
 const PAGE = path.join(__dirname, 'ui', 'index.html'), SMALL = path.join(__dirname, 'ui', 'widget.html');
 const ours = (e, page) => e.senderFrame?.url.split('#')[0] === pathToFileURL(page).href;
-const handle = (name, fn, small) => ipcMain.handle(name, (e, ...a) => { if (!ours(e, PAGE) && !(small && ours(e, SMALL))) throw new Error('Not allowed'); return fn(...a); }); // the small widget may ask for almost nothing
+// Only plain, small values from the top page of our own two pages
+const simple = (v, deep = 0) => v == null || ['string', 'number', 'boolean'].includes(typeof v) ? !(typeof v === 'string' && v.length > 40000) : Array.isArray(v) ? v.length <= 20000 && deep < 3 && v.every((x) => simple(x, deep + 1)) : typeof v === 'object' && deep < 3 && Object.getPrototypeOf(v) === Object.prototype && Object.keys(v).length < 200 && Object.values(v).every((x) => simple(x, deep + 1));
+const handle = (name, fn, small) => ipcMain.handle(name, (e, ...a) => { if (e.senderFrame?.parent || a.length > 4 || !a.every((x) => simple(x)) || (!ours(e, PAGE) && !(small && ours(e, SMALL)))) throw new Error('Not allowed'); return fn(...a); }); // the small widget may ask for almost nothing
 let win = null, widget = null, tray = null, leaving = false, last = null; // last = what the last uninstalled program left behind
 
 // Live numbers for the bar on the page, at most about 12 times a second
@@ -31,12 +33,12 @@ const bar = (d) => { if (Date.now() - spoke > 80) { spoke = Date.now(); tell('pr
 handle('junkSize', async (id) => (sizes[id] = await checks.junkSize(id)));
 handle('stop', () => { stop = true; });
 for (const n of ['pc', 'junk', 'startup', 'apps', 'builtin', 'space', 'spaceSize']) handle(n, (...a) => checks[n](...a));
-for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'debloat', 'keep', 'undo', 'memory', 'leftovers']) handle('do:' + n, async (...a) => {
+for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'debloat', 'keep', 'undo', 'memory', 'leftovers', 'fix', 'driver', 'makerTool']) handle('do:' + n, async (...a) => {
   if (!CAN_CHANGE) return { error: 'This is a test copy, so nothing on this PC was changed.' };
   try {
     stop = false; spoke = 0; let moved = 0;
     const bin = async (p) => { await shell.trashItem(p); bar({ files: ++moved, part: moved / a[0].length }); };
-    const done = await (n === 'install' ? actions.install(kit, a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'trash' ? actions.trash(found, a[0], bin) : n === 'leftovers' ? actions.leftovers(last, a[0], bin) : n === 'clean' ? actions.clean(a[0], { sizes, report: bar, stopped: () => stop }) : n === 'debloat' || n === 'undo' ? actions[n](a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : actions[n](...a));
+    const done = await (n === 'install' ? actions.install(kit, a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'fix' ? fix(a[0]) : n === 'driver' ? actions.driver(offers.filter((o) => Array.isArray(a[0]) && a[0].includes(o.id))) : n === 'makerTool' ? actions.makerTool(makers.some((m) => m.id === a[0]) ? drivers.TOOLS[a[0]] : null) : n === 'trash' ? actions.trash(found, a[0], bin) : n === 'leftovers' ? actions.leftovers(last, a[0], bin) : n === 'clean' ? actions.clean(a[0], { sizes, report: bar, stopped: () => stop }) : n === 'debloat' || n === 'undo' ? actions[n](a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : actions[n](...a));
     if (n === 'trash' && found) { const gone = new Set(done.gone); found = { ...found, big: found.big.filter((f) => !gone.has(f.path)), groups: found.groups.map((g) => g.filter((f) => !gone.has(f.path))).filter((g) => g.length > 1) }; }
     if (n === 'uninstall') last = done.gone ? done : null;
     if (n === 'leftovers') last = null;
@@ -110,7 +112,23 @@ handle('settings', (page) => { if (['startupapps', 'privacy-webcam', 'privacy-mi
 handle('store', (cat) => store.load(app.getPath('userData'), cat));
 handle('categories', () => store.CATEGORIES);
 let lastCheckup = null;
-handle('checkup', async () => (lastCheckup = await checkup()));
+// The diagnosis, for one page or for the whole PC. The page only gets a number for each fix; what it does stays here.
+const fixes = new Map(); let turnNo = 0;
+async function diagnose(areas) {
+  const r = await diagnosis.look(areas, { learn, report: (d) => tell('progress', { look: areas.length > 1 ? 'all' : areas[0], ...d }) }), run = ++turnNo;
+  const findings = r.findings.map((f) => { const id = `${run}-${f.id}`; if (f.fix) { fixes.set(id, f.fix); while (fixes.size > 300) fixes.delete(fixes.keys().next().value); } return { ...f, id, fix: f.fix ? f.fix.kind === 'page' ? f.fix.to : f.fix.kind : null }; });
+  return { ...r, findings };
+}
+const PAGES = { powersleep: 'ms-settings:powersleep', 'network-status': 'ms-settings:network-status', 'network-proxy': 'ms-settings:network-proxy', windowsupdate: 'ms-settings:windowsupdate', windowsdefender: 'windowsdefender:', scanner: 'https://learn.microsoft.com/defender-endpoint/safety-scanner-download' };
+async function fix(id) {
+  const f = fixes.get(id); if (!f) throw new Error('Look again first, then choose the fix.');
+  if (f.kind === 'page') { await shell.openExternal(PAGES[f.to]); return { opened: true }; }
+  if (f.kind === 'memtest') { const p = await shell.openPath(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32\\mdsched.exe')); if (p) throw new Error(p); return { opened: true }; }
+  return actions.fix(f);
+}
+handle('diagnose', async (area) => { if (!diagnosis.AREAS.includes(area)) throw new Error('Not allowed'); const { findings, failed } = await diagnose([area]); return { findings, failed }; });
+handle('checkup', async () => { const { when, facts: { pc, busy }, findings, failed } = await diagnose(diagnosis.AREAS); if (!pc || !busy) throw new Error('Windows did not answer.'); return (lastCheckup = { when, pc, busy, findings, failed }); });
+handle('forget', async () => { await learn.forget(); return true; }); handle('learned', async () => (await learn.trend()).notes || 0);
 handle('saveReport', async () => {
   if (!lastCheckup) return null;
   const r = await dialog.showSaveDialog(win, { title: 'Save the report', defaultPath: path.join(app.getPath('documents'), `PC check-up ${new Date().toISOString().slice(0, 10)}.html`), filters: [{ name: 'Web page', extensions: ['html'] }] });
@@ -125,7 +143,7 @@ handle('open', (url) => { const u = store.https(url); if (u) return shell.openEx
 
 // ---- 0.8 ----
 // What the person chose: quiet watch, weekly report, widget and language
-const PREFS = path.join(app.getPath('userData'), 'prefs.json'), LANGS = ['en', 'es', 'fr', 'de', 'pt', 'hi'];
+const PREFS = path.join(app.getPath('userData'), 'prefs.json'), LANGS = ['en', 'de', 'fr', 'ja', 'ko', 'hi', 'es', 'pt'];
 let prefs = { watch: false, weekly: false, widget: false, lang: 'en', at: null };
 let gaming = false; // while programs are paused the app stays, so they can go on
 const stay = () => !leaving && (prefs.watch || Boolean(widget) || gaming); // go on in the background, with an icon beside the clock
@@ -142,8 +160,8 @@ async function setWidget(on) {
   prefs.widget = Boolean(on); await keepPrefs();
   if (on && !widget) {
     const area = screen.getPrimaryDisplay().workArea, w = 252, h = 150, seen = prefs.at && screen.getAllDisplays().some(({ workArea: d }) => prefs.at[0] >= d.x - 20 && prefs.at[1] >= d.y - 20 && prefs.at[0] + 60 < d.x + d.width && prefs.at[1] + 40 < d.y + d.height), [x, y] = seen ? prefs.at : [area.x + area.width - w - 24, area.y + 24];
-    widget = new BrowserWindow({ width: w, height: h, x, y, frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, show: false, title: 'Resource OS widget', backgroundColor: nativeTheme.shouldUseDarkColors ? '#111a2c' : '#ffffff', webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
-    const me = widget; me.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); me.webContents.on('will-navigate', (e) => e.preventDefault()); me.once('ready-to-show', () => me.showInactive());
+    widget = new BrowserWindow({ width: w, height: h, x, y, frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, show: false, title: 'Resource OS widget', backgroundColor: nativeTheme.shouldUseDarkColors ? '#111a2c' : '#ffffff', webPreferences: SHUT });
+    const me = widget; me.once('ready-to-show', () => me.showInactive());
     let t; me.on('moved', () => { clearTimeout(t); t = setTimeout(() => { if (!me.isDestroyed()) { prefs.at = me.getPosition(); keepPrefs().catch(() => {}); } }, 400); });
     me.on('closed', () => { widget = null; icons(); tell('prefs', publicPrefs()); if (!win && !stay()) app.quit(); }); me.loadFile(SMALL);
   } else if (!on && widget) widget.close();
@@ -189,43 +207,56 @@ handle('battery', async () => (await checks.readPc('batteries'))[0] || null);
 handle('wifi', async () => { const [r] = await checks.readPc('wifi'); return { wifi: speed.wifi(r.wifi), wired: r.wired.filter((w) => !r.wifi.some((l) => l.startsWith(w.name + '|')) && w.bits > 1e7 && w.bits < 1e12 && !/bluetooth/i.test(w.name)) }; });
 handle('speed', async () => { stop = false; spoke = 0; try { const r = await speed.run({ report: bar, stopped: () => stop }); return { done: r.down ? { ...r, text: speed.good(r.down) } : r }; } catch (e) { return { error: e.message }; } });
 // Drivers
-let makers = [];
-handle('drivers', async () => { const [raw] = await checks.readPc('drivers'), r = drivers.shape(raw); makers = r.makers; return { ...r, makers: r.makers.map((x) => x.id) }; });
-handle('driverUpdates', async () => (await checks.readPc('driverupdates'))[0] || { ok: false, list: [] });
+let makers = [], offers = [], broken = []; // only what was really found can be installed, restarted or opened
+handle('drivers', async () => { const [raw] = await checks.readPc('drivers'), r = drivers.shape(raw); makers = r.makers; broken = r.problems;
+  return { ...r, makers: r.makers.map((x) => ({ id: x.id, tool: drivers.TOOLS[x.id]?.[1] || null })), problems: r.problems.map(({ id, hw, again, ...p }, i) => { const f = id && (p.off || again) ? `device-${++turnNo}-${i}` : null; if (f) fixes.set(f, { kind: p.off ? 'enabledevice' : 'restartdevice', id }); return { ...p, n: i, fix: f, catalog: Boolean(p.missing && drivers.catalog(hw)) }; }) }; });
+handle('driverUpdates', async () => { const r = (await checks.readPc('driverupdates').catch(() => []))[0] || { ok: false, list: [] }; offers = drivers.match(r.list.filter((o) => /^[0-9a-f-]{36}$/i.test(o.id)), broken); return { ok: r.ok, list: offers.map(({ hw: _hw, ...o }) => o) }; });
+handle('catalog', (n) => { const u = drivers.catalog(broken[n]?.hw); if (u) return shell.openExternal(u); });
 handle('maker', (id) => { const m = makers.find((x) => x.id === id); if (m) return shell.openExternal(m.url); });
 // My setup, to share
 const chosenOnes = async (ids) => (await updates.installed()).items.filter((x) => Array.isArray(ids) && ids.includes(x.id));
 handle('copySetup', async (ids) => { const l = await chosenOnes(ids); if (l.length) await clipboard.writeText(move.text(l)); return l.length; });
 handle('saveSetup', async (ids) => { const l = await chosenOnes(ids); return l.length ? saveAs('Save my setup as a web page', 'My setup', 'html', 'Web page', move.page(l)) : null; });
 
+// Nothing in the app opens another page, a hidden frame, a camera or a developer window
+const SHUT = { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, devTools: !app.isPackaged, spellcheck: false, navigateOnDragDrop: false };
+app.on('web-contents-created', (_e, c) => { c.on('will-attach-webview', (e) => e.preventDefault()); c.on('will-navigate', (e) => e.preventDefault()); c.on('will-frame-navigate', (e) => e.preventDefault()); c.setWindowOpenHandler(() => ({ action: 'deny' })); });
+function guard() {
+  const { session } = require('electron'), s = session.defaultSession; s.setPermissionRequestHandler((_c, _p, cb) => cb(false)); s.setPermissionCheckHandler(() => false); s.on('will-download', (e) => e.preventDefault());
+  // The pages may load their own files and pictures over https, and nothing else
+  s.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !(d.url.startsWith('file:') || d.url.startsWith('data:') || (d.url.startsWith('https:') && d.resourceType === 'image') || (!app.isPackaged && d.url.startsWith('devtools:'))) }));
+}
+// Another program could start the app with a door open for remote control. The finished app refuses to start like that.
+const DOORS = ['remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk', 'load-extension', 'disable-web-security', 'no-sandbox', 'js-flags', 'renderer-cmd-prefix', 'utility-cmd-prefix', 'gpu-launcher', 'host-rules', 'ignore-certificate-errors'];
+const tampered = () => app.isPackaged && DOORS.some((d) => app.commandLine.hasSwitch(d));
+
 function open() {
   const w = new BrowserWindow({
     width: 1240, height: 800, minWidth: 900, minHeight: 600, show: false, backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b1220' : '#f3f6fc', title: 'Resource OS',
     icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     titleBarStyle: 'hidden', titleBarOverlay: { color: nativeTheme.shouldUseDarkColors ? '#0b1220' : '#f3f6fc', symbolColor: nativeTheme.shouldUseDarkColors ? '#cbd5e1' : '#334155', height: 44 },
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+    webPreferences: SHUT,
   });
   win = w; w.on('closed', () => { win = null; if (!stay()) app.quit(); }); w.on('session-end', () => game.stop().catch(() => {}));
-  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  w.webContents.on('will-navigate', (e) => e.preventDefault());
-  w.webContents.session.setPermissionRequestHandler((_c, _p, cb) => cb(false));
   w.once('ready-to-show', () => w.show());
   w.loadFile(PAGE);
   return w;
 }
 
 app.setAppUserModelId('com.ftfxtechsolutions.resourceos.desktop'); // Windows shows notifications under this name
-if (!app.requestSingleInstanceLock()) app.quit();
+if (tampered()) app.exit(3);
+else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => front());
   app.on('before-quit', (e) => { leaving = true; if (app.settled) return; e.preventDefault(); Promise.race([game.stop().catch(() => {}), new Promise((r) => setTimeout(r, 20000))]).then(() => { app.settled = true; app.quit(); }); }); // nothing stays paused
-  app.whenReady().then(async () => { try { const { look } = JSON.parse(await fs.readFile(LOOK, 'utf8')); if (LOOKS.includes(look)) nativeTheme.themeSource = look; } catch { /* not chosen yet: the same as Windows */ } Menu.setApplicationMenu(null);
+  app.whenReady().then(async () => { try { const { look } = JSON.parse(await fs.readFile(LOOK, 'utf8')); if (LOOKS.includes(look)) nativeTheme.themeSource = look; } catch { /* not chosen yet: the same as Windows */ } Menu.setApplicationMenu(null); guard();
     try { const p = JSON.parse(await fs.readFile(PREFS, 'utf8')); prefs = { watch: p.watch === true, weekly: p.weekly === true, widget: p.widget === true, lang: LANGS.includes(p.lang) ? p.lang : 'en', at: Array.isArray(p.at) && p.at.length === 2 && p.at.every(Number.isInteger) ? p.at : null }; } catch { /* nothing chosen yet */ }
     if (process.argv.includes('--quiet') && !prefs.watch) return app.quit();
     if (!process.argv.includes('--quiet')) open(); // started by Windows: stay beside the clock
     if (CAN_CHANGE) game.stop().catch(() => {}); // the app was closed the hard way while programs were paused
     if (prefs.widget) setWidget(true).catch(() => {}); icons();
     setInterval(() => { if (prefs.watch) watchNow().catch(() => {}); }, 10 * 60000); const weekly = () => { if (prefs.weekly) weekNow().catch(() => {}); }; setTimeout(weekly, 60000); setInterval(weekly, 3600000); setTimeout(() => changes.start().catch(() => {}), 15000);
+    const lesson = async () => { const [pc, [busy]] = await Promise.all([checks.pc(), checks.readPc('busy')]); await learn.add({ pc, busy }); }; setTimeout(() => lesson().catch(() => {}), 90000); setInterval(() => lesson().catch(() => {}), 30 * 60000); // what is normal for this PC
     fs.readdir(NEW).then((l) => l.forEach((f) => { const v = /^Resource-OS-Setup-(\d+\.\d+\.\d+)\.exe/.exec(f); if (v && !updates.newer(v[1], VERSION)) fs.rm(path.join(NEW, f), { force: true }).catch(() => {}); }), () => {}); // installers that are no longer needed
     const again = () => look().catch(() => {}); setTimeout(again, 4000); setInterval(again, 3 * 3600000); powerMonitor.on('resume', () => setTimeout(again, 20000)); });
   app.on('window-all-closed', () => { if (!stay()) app.quit(); });

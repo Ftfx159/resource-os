@@ -1,14 +1,25 @@
-// Drivers: what is installed, what Windows Update offers, and the makers' own pages. Never a third-party driver site, never an automatic install.
+// Drivers: what is installed, what Windows Update offers, and the makers' own pages. Never a third-party driver site. Something is installed only after the person chose it.
 const MAKERS = [
   [/nvidia/i, 'NVIDIA', 'https://www.nvidia.com/en-us/drivers/'], [/advanced micro|\bamd\b|authenticamd|\bati\b/i, 'AMD', 'https://www.amd.com/en/support/download/drivers.html'], [/intel/i, 'Intel', 'https://www.intel.com/content/www/us/en/support/detect.html'],
   [/dell|alienware/i, 'Dell', 'https://www.dell.com/support/home/'], [/^hp$|hewlett/i, 'HP', 'https://support.hp.com/us-en/drivers'], [/lenovo/i, 'Lenovo', 'https://support.lenovo.com/us/en/'], [/asus/i, 'ASUS', 'https://www.asus.com/support/download-center/'], [/acer|gateway/i, 'Acer', 'https://www.acer.com/us-en/support'], [/micro-star|\bmsi\b/i, 'MSI', 'https://www.msi.com/support/download'], [/gigabyte/i, 'GIGABYTE', 'https://www.gigabyte.com/Support'], [/microsoft/i, 'Microsoft Surface', 'https://support.microsoft.com/en-us/surface'], [/samsung/i, 'Samsung', 'https://www.samsung.com/us/support/downloads/'],
 ];
 const CODES = { 1: 'It is not set up correctly.', 10: 'It could not start.', 12: 'It cannot find enough free resources.', 14: 'Restart the PC to finish setting it up.', 18: 'Its driver has to be installed again.', 19: 'Its settings in Windows are damaged.', 22: 'It is switched off in Device Manager.', 24: 'It is not there, or not all its drivers are installed.', 28: 'No driver is installed.', 31: 'Windows could not load its driver.', 32: 'Its driver is switched off.', 37: 'Its driver could not start.', 39: 'Its driver is damaged or missing.', 43: 'It reported a problem and was stopped.', 45: 'It is not connected right now.', 48: 'Windows blocked its driver because it is known to cause problems.', 52: 'Windows cannot confirm who signed its driver.' };
 const KIND = { DISPLAY: 'Graphics', NET: 'Network', MEDIA: 'Sound', BLUETOOTH: 'Bluetooth', FIRMWARE: 'Firmware', SYSTEM: 'System parts', USB: 'USB', PRINTER: 'Printers', CAMERA: 'Camera', IMAGE: 'Camera', HDC: 'Storage', SCSIADAPTER: 'Storage', HIDCLASS: 'Input', MOUSE: 'Input', KEYBOARD: 'Input', MONITOR: 'Screen' }, FIRST = ['Graphics', 'Network', 'Sound', 'Bluetooth', 'Storage', 'Camera', 'Firmware'];
+// What a problem needs: a (new) driver, or often just a fresh start of the device
+const NEEDS = [1, 18, 19, 28, 39, 48, 52], AGAIN = [10, 12, 24, 31, 37, 43];
+// The first four signs after VEN_ or VID_ say who made the part
+const PARTS = { '10DE': 'NVIDIA', '0955': 'NVIDIA', '1002': 'AMD', '1022': 'AMD', '8086': 'Intel', '8087': 'Intel', '10EC': 'Realtek', '0BDA': 'Realtek', '14E4': 'Broadcom', '0A5C': 'Broadcom', '168C': 'Qualcomm', '17CB': 'Qualcomm', '0CF3': 'Qualcomm', '14C3': 'MediaTek', '0E8D': 'MediaTek', '1B21': 'ASMedia', '1969': 'Qualcomm', '144D': 'Samsung', '1217': 'O2 Micro', '046D': 'Logitech', '04F3': 'ELAN', '06CB': 'Synaptics', '1B4B': 'Marvell', '197B': 'JMicron' };
+const maker = (hw) => { for (const x of hw || []) { const m = /(?:VEN|VID)_([0-9A-F]{4})/i.exec(x); if (m) return PARTS[m[1].toUpperCase()] || null; } return null; };
+// The makers' own updaters, installed by winget from the makers' own servers with a fingerprint check
+const TOOLS = { Intel: ['Intel.IntelDriverAndSupportAssistant', 'Intel Driver & Support Assistant'], Dell: ['Dell.CommandUpdate.Universal', 'Dell Command | Update'], HP: ['HP.SupportAssistant', 'HP Support Assistant'], Lenovo: ['Lenovo.SystemUpdate', 'Lenovo System Update'] };
+// Microsoft's own catalog of every driver on Windows Update, for one exact part
+const catalog = (hw) => { const x = (hw || []).find((y) => /^(PCI|USB|HDAUDIO|ACPI|HID)\\[\w&.-]+$/i.test(y)); return x ? 'https://www.catalog.update.microsoft.com/Search.aspx?q=' + encodeURIComponent((/^(?:PCI\\VEN_\w{4}&DEV_\w{4}|USB\\VID_\w{4}&PID_\w{4})/i.exec(x) || [x])[0]) : null; };
+// Which offer is meant for which device: the hardware names must be exactly the same
+const match = (offers, problems) => offers.map((o) => ({ ...o, for: problems.find((p) => o.hw && (p.hw || []).some((x) => x.toLowerCase() === o.hw.toLowerCase()))?.name || null }));
 function shape(raw) {
   const makers = [...new Set([raw.pc, ...raw.makers].map((m) => MAKERS.findIndex(([re]) => re.test(m))).filter((i) => i >= 0))].map((i) => ({ id: MAKERS[i][1], url: MAKERS[i][2] }));
   const seen = new Map(); for (const d of raw.list) { const k = `${d.name}|${d.version}`; if (!seen.has(k)) seen.set(k, { ...d, kind: KIND[d.kind.toUpperCase()] || 'Other' }); }
   const rank = (d) => { const i = FIRST.indexOf(d.kind); return i < 0 ? 99 : i; };
-  return { model: [raw.pc, raw.model].filter(Boolean).join(' '), makers, list: [...seen.values()].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)), problems: raw.problems.filter((p) => p.code !== 45).map((p) => ({ name: p.name, text: CODES[p.code] || `Windows reports problem ${p.code}.`, off: p.code === 22 })) };
+  return { model: [raw.pc, raw.model].filter(Boolean).join(' '), makers, list: [...seen.values()].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)), problems: raw.problems.filter((p) => p.code !== 45).map((p) => ({ name: p.name, text: CODES[p.code] || `Windows reports problem ${p.code}.`, off: p.code === 22, missing: NEEDS.includes(p.code), again: AGAIN.includes(p.code), id: p.id || null, hw: p.hw || [], maker: maker(p.hw) })) };
 }
-module.exports = { shape, MAKERS };
+module.exports = { shape, MAKERS, TOOLS, catalog, match, maker };

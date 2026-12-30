@@ -10,12 +10,22 @@ const files = require('./files');
 const leftovers = require('./leftovers');
 const os = require('node:os');
 
+// What the numbers of change-pc.ps1 mean
+const WHY = { 3: 'Windows did not allow this.', 6: 'It is not there any more. Look again.', 7: 'The download did not finish. Check your internet connection and try again.', 8: 'Windows could not finish this. Restart the PC and try again.', 14: 'Some were installed, but not all. Look again to see which are left.', 9: 'Windows is installing something else. Try again in a few minutes.', 13: 'Windows found damaged files that it could not repair. Settings, System, Recovery offers “Fix problems using Windows Update”.' };
+const FIX = {
+  dns: { what: 'flushdns', title: 'Cleared the saved website addresses', text: 'The saved answers are gone. Windows asks for fresh ones from now on.' },
+  chkdsk: { what: 'chkdsk', title: 'Checked the file system', text: 'Windows checked the drive and found no damage.' },
+  repair: { what: 'repair', title: 'Checked the files of Windows', text: 'Windows checked its own files. They are complete.' },
+  restartdevice: { what: 'restartdevice', title: 'Restarted a device', text: 'The device was started again.' },
+  enabledevice: { what: 'enabledevice', title: 'Switched a device on', text: 'The device is on.' },
+};
 const b64 = (s) => Buffer.from(String(s), 'utf8').toString('base64');
 
 function changePc(...args) {
   return new Promise((resolve, reject) => {
+    try { checks.sound(); } catch (e) { return reject(e); }
     execFile(checks.POWERSHELL, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', checks.script('change-pc.ps1'), ...args],
-      { windowsHide: true, env: checks.cleanEnv(), timeout: 660000, encoding: 'utf8' }, (_err, out) => {
+      { windowsHide: true, env: checks.cleanEnv(), timeout: ['repair', 'chkdsk'].includes(args[1]) ? 3 * 3600000 : args[1] === 'driver' ? 1800000 : 660000, encoding: 'utf8' }, (_err, out) => {
         let r; try { r = JSON.parse(out.trim().split('\n').pop()); } catch { /* no answer */ }
         if (r?.ok) resolve(r); else reject(new Error(r?.error || 'Windows did not finish this change.'));
       });
@@ -120,6 +130,25 @@ module.exports = (timeline) => ({
     const what = { trim: 'trim', standby: 'standby', combine: 'combine' }[kind]; if (!what) throw new Error('Nothing was chosen.');
     const before = os.freemem(), r = await changePc('-What', what); await new Promise((f) => setTimeout(f, 1500));
     return { kind, before, after: os.freemem(), total: os.totalmem(), programs: r.programs };
+  },
+  // One fix for something the diagnosis found. `f` comes from our own list, never from the page.
+  async fix(f) {
+    const x = Object.hasOwn(FIX, f?.kind || '') ? FIX[f.kind] : null; if (!x) throw new Error('Nothing was chosen.');
+    const { code = 0 } = await changePc('-What', x.what, ...(f.id ? ['-Key64', b64(f.id)] : [])); if (WHY[code]) throw new Error(WHY[code]);
+    await timeline.add({ kind: 'fix', title: x.title });
+    return { restart: code === 10 || code === 12, text: code === 11 ? 'Windows found damage and repaired it.' : code === 12 ? 'Windows found damage that it repairs during a restart. Restart the PC soon.' : code === 10 ? 'Done. Restart the PC to finish it.' : code ? `Windows answered with ${code}.` : x.text };
+  },
+  async driver(offers) {
+    if (!offers?.length) throw new Error('Nothing was chosen.');
+    const { code } = await changePc('-What', 'driver', '-Update', offers.map((o) => o.id).join(',')); if (code !== 0 && code !== 10) throw new Error(WHY[code] || 'Windows could not finish this. Restart the PC and try again.');
+    await timeline.add({ kind: 'driver', title: offers.length === 1 ? `Installed a driver: ${offers[0].name || offers[0].title}` : `Installed ${offers.length} drivers: ${offers.map((o) => o.name || o.title).join(', ')}`.slice(0, 300) }); return { restart: code === 10, count: offers.length };
+  },
+  // The maker's own updater. winget fetches it from the maker and checks its fingerprint.
+  async makerTool(tool) {
+    if (!tool) throw new Error('Nothing was chosen.');
+    if ((await updates.installed()).missing) throw new Error('winget, the updater of Windows, is not on this PC. Open the maker’s page instead.');
+    if (!(await updates.install(tool[0]))) throw new Error(`${tool[1]} was not installed. Open the maker’s page instead.`);
+    return timeline.add({ kind: 'install', title: `Installed ${tool[1]}` });
   },
   async removeBuiltin(id) {
     const a = (await checks.builtin()).find((x) => x.id === id);

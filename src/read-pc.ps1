@@ -1,13 +1,14 @@
 # Reads startup programs, installed programs and the Recycle Bin size. Changes nothing. Prints JSON.
-param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy','access','network','ready','memory','details','clock','graphics','batteries','wifi','drivers','driverupdates','measure','running')][string]$What, [string]$Path64)
+param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy','access','network','ready','memory','details','clock','graphics','batteries','wifi','drivers','driverupdates','measure','running','signs','internet')][string]$What, [string]$Path64)
 # Load what is needed by its exact place. Letting PowerShell search for it took over 20 seconds on some PCs.
 $PSModuleAutoLoadingPreference = 'None'
 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Utility' | ForEach-Object { Import-Module "$PSHOME\Modules\$_" }
 if ($What -like '*builtin') { Import-Module "$PSHOME\Modules\Appx" }
-if ($What -in 'health','background','ready','memory','details','clock','drivers','measure','running','wifi','batteries') { Import-Module "$PSHOME\Modules\CimCmdlets" }
+if ($What -in 'health','background','ready','memory','details','clock','drivers','measure','running','wifi','batteries','busy','signs','internet') { Import-Module "$PSHOME\Modules\CimCmdlets" }
 if ($What -in 'file','network') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security" }
 $ErrorActionPreference = 'SilentlyContinue'
-if ($What -in 'details','wifi') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
+if ($What -eq 'signs') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Diagnostics" }
+if ($What -in 'details','wifi','signs') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 function Get-Approved($path) {
@@ -62,17 +63,20 @@ $out = switch ($What) {
       if ($b) { $bat = [pscustomobject]@{ design = [long]$b.DesignCapacity; full = [long]$b.FullChargeCapacity; cycles = [int]$b.CycleCount } }
       Remove-Item -LiteralPath $f
     }
-    [pscustomobject]@{ antivirus = $av; firewall = $fw; updated = if ($up) { $up.InstalledOn.ToString('yyyy-MM-dd') } else { $null }; drives = $dr; battery = $bat }
+    $gp = Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender'; $rt = Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection'
+    [pscustomobject]@{ shut = $gp.DisableAntiSpyware -eq 1 -or $gp.DisableRealtimeMonitoring -eq 1 -or $rt.DisableRealtimeMonitoring -eq 1; antivirus = $av; firewall = $fw; updated = if ($up) { $up.InstalledOn.ToString('yyyy-MM-dd') } else { $null }; drives = $dr; battery = $bat }
   }
   'busy' {
     $first = @{}; Get-Process | ForEach-Object { if ($_.TotalProcessorTime) { $first[$_.Id] = $_.TotalProcessorTime.TotalSeconds } }
-    $clock = [Diagnostics.Stopwatch]::StartNew(); Start-Sleep -Seconds 2; $sec = $clock.Elapsed.TotalSeconds * [Environment]::ProcessorCount
+    $d1 = Get-CimInstance Win32_PerfRawData_PerfDisk_PhysicalDisk -Filter "Name='_Total'"; $clock = [Diagnostics.Stopwatch]::StartNew(); Start-Sleep -Seconds 2; $sec = $clock.Elapsed.TotalSeconds * [Environment]::ProcessorCount
+    $d2 = Get-CimInstance Win32_PerfRawData_PerfDisk_PhysicalDisk -Filter "Name='_Total'"; $span = if ($d1 -and $d2) { [double]$d2.Timestamp_Sys100NS - [double]$d1.Timestamp_Sys100NS } else { 0 }
+    $disk = if ($span -gt 0) { [int][Math]::Max(0, [Math]::Min(100, 100 - 100 * ([double]$d2.PercentIdleTime - [double]$d1.PercentIdleTime) / $span)) } else { $null }
     $all = Get-Process | Where-Object { $_.Id -ne 0 -and $_.Id -ne $PID -and $_.Name -notin 'Memory Compression','Registry','System','Secure System' } | Group-Object ProcessName | ForEach-Object {
       $cpu = 0; foreach ($p in $_.Group) { if ($p.TotalProcessorTime -and $first.ContainsKey($p.Id)) { $cpu += $p.TotalProcessorTime.TotalSeconds - $first[$p.Id] } }
       $d = [string](@($_.Group | ForEach-Object { $_.Description } | Where-Object { $_ })[0])
-      [pscustomobject]@{ name = if ($d.Trim()) { $d.Trim() } else { $_.Name }; bytes = [long]($_.Group | Measure-Object WorkingSet64 -Sum).Sum; cpu = [Math]::Round(100 * $cpu / $sec, 1) }
+      [pscustomobject]@{ name = if ($d.Trim()) { $d.Trim() } else { $_.Name }; bytes = [long]($_.Group | Measure-Object WorkingSet64 -Sum).Sum; cpu = [Math]::Round(100 * $cpu / $sec, 1); since = [long]@($_.Group | Where-Object StartTime | ForEach-Object { [DateTimeOffset]::new($_.StartTime).ToUnixTimeMilliseconds() } | Sort-Object)[0] }
     }
-    [pscustomobject]@{ memory = @($all | Sort-Object bytes -Descending | Select-Object -First 5); cpu = @($all | Where-Object { $_.cpu -ge 1 } | Sort-Object cpu -Descending | Select-Object -First 5) }
+    [pscustomobject]@{ memory = @($all | Sort-Object bytes -Descending | Select-Object -First 5); cpu = @($all | Where-Object { $_.cpu -ge 1 } | Sort-Object cpu -Descending | Select-Object -First 5); disk = $disk }
   }
   'background' {
     # Only what does not belong to Windows itself
@@ -160,8 +164,9 @@ $out = switch ($What) {
   'batteries' {
     if (Get-CimInstance Win32_Battery) {
       $f = Join-Path ([IO.Path]::GetTempPath()) ("ros-battery-$PID.xml"); & "$env:SystemRoot\System32\powercfg.exe" /batteryreport /xml /output $f | Out-Null
-      $x = [xml](Get-Content -LiteralPath $f -Raw -Encoding UTF8); Remove-Item -LiteralPath $f; $w = @(Get-CimInstance Win32_Battery)[0]
+      $x = [xml](Get-Content -LiteralPath $f -Raw -Encoding UTF8); Remove-Item -LiteralPath $f; $w = @(Get-CimInstance Win32_Battery)[0]; $l = @(Get-CimInstance -Namespace root/wmi -ClassName BatteryStatus)[0]
       foreach ($b in @($x.BatteryReport.Batteries.Battery)[0]) { [pscustomobject]@{ maker = [string]$b.Manufacturer; kind = [string]$b.Chemistry; design = [long]$b.DesignCapacity; full = [long]$b.FullChargeCapacity; cycles = [int]$b.CycleCount; now = [int]$w.EstimatedChargeRemaining; plugged = [int]$w.BatteryStatus -ne 1; minutes = [int]$w.EstimatedRunTime
+        live = if ($l) { [pscustomobject]@{ charging = [bool]$l.Charging; draining = [bool]$l.Discharging; online = [bool]$l.PowerOnline; in = [long]$l.ChargeRate; out = [long]$l.DischargeRate; left = [long]$l.RemainingCapacity } } else { $null }
         history = @($x.BatteryReport.History.HistoryEntry | ForEach-Object { [pscustomobject]@{ day = ([string]$_.StartDate).Substring(0, 10); full = [long]$_.FullChargeCapacity; design = [long]$_.DesignCapacity; cycles = [int]$_.CycleCount } }) } }
     }
   }
@@ -170,11 +175,11 @@ $out = switch ($What) {
     $s = Get-CimInstance Win32_ComputerSystem; $v = @(Get-CimInstance Win32_VideoController | ForEach-Object { [string]$_.AdapterCompatibility }) + @([string]@(Get-CimInstance Win32_Processor)[0].Manufacturer)
     [pscustomobject]@{ pc = [string]$s.Manufacturer; model = [string]$s.Model; makers = $v
       list = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName -and $_.DriverProviderName -and $_.DriverProviderName -ne 'Microsoft' } | ForEach-Object { [pscustomobject]@{ name = [string]$_.DeviceName; kind = [string]$_.DeviceClass; by = [string]$_.DriverProviderName; version = [string]$_.DriverVersion; date = if ($_.DriverDate) { $_.DriverDate.ToUniversalTime().ToString('yyyy-MM-dd') } else { '' }; signed = [bool]$_.IsSigned } })
-      problems = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode<>0' | ForEach-Object { [pscustomobject]@{ name = if ($_.Name) { [string]$_.Name } else { 'Unknown device' }; code = [int]$_.ConfigManagerErrorCode } }) }
+      problems = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode<>0' | ForEach-Object { [pscustomobject]@{ name = if ($_.Name) { [string]$_.Name } else { 'Unknown device' }; code = [int]$_.ConfigManagerErrorCode; id = [string]$_.DeviceID; hw = @($_.HardwareID | Where-Object { $_ }) } }) }
   }
   'driverupdates' {
     # Asks Microsoft's Windows Update, the same way Windows Settings does. Nothing is downloaded or installed.
-    try { $q = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher().Search("IsInstalled=0 and Type='Driver' and IsHidden=0"); [pscustomobject]@{ ok = $q.ResultCode -in 2, 3; list = @(foreach ($d in $q.Updates) { [pscustomobject]@{ name = [string]$d.DriverModel; title = [string]$d.Title; by = [string]$d.DriverProvider; date = ([datetime]$d.DriverVerDate).ToString('yyyy-MM-dd') } }) } } catch { [pscustomobject]@{ ok = $false; list = @() } }
+    try { $q = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher().Search("IsInstalled=0 and Type='Driver' and IsHidden=0"); [pscustomobject]@{ ok = $q.ResultCode -in 2, 3; list = @(foreach ($d in $q.Updates) { [pscustomobject]@{ name = [string]$d.DriverModel; title = [string]$d.Title; by = [string]$d.DriverProvider; date = ([datetime]$d.DriverVerDate).ToString('yyyy-MM-dd'); id = [string]$d.Identity.UpdateID; hw = [string]$d.DriverHardwareID; kind = [string]$d.DriverClass; bytes = [long]$d.MaxDownloadSize } }) } } catch { [pscustomobject]@{ ok = $false; list = @() } }
   }
   'measure' {
     $me = (Get-Process -Id $PID).SessionId; $all = @(Get-Process | Where-Object SessionId -eq $me); $in = @($all | Where-Object { $_.Name -eq 'sihost' -and $_.StartTime } | Sort-Object StartTime)[0]
@@ -191,6 +196,61 @@ $out = switch ($What) {
       $d = [string]$_.Group[0].Description
       [pscustomobject]@{ path = $_.Name; name = if ($d.Trim()) { $d.Trim() } else { $_.Group[0].Name }; bytes = [long]($_.Group | Measure-Object WorkingSet64 -Sum).Sum; ids = @($_.Group | ForEach-Object { "$($_.Id)-$($_.StartTime.Ticks)" }) }
     } | Sort-Object bytes -Descending
+  }
+  'signs' {
+    # What Windows wrote down about faults. Only counts and names are read, and nothing is sent anywhere.
+    $data = { param($e) $h = @{}; foreach ($n in ([xml]$e.ToXml()).Event.EventData.Data) { if ($n.Name) { $h[$n.Name] = [string]$n.'#text' } }; $h }
+    $sys = @(Get-WinEvent -LogName System -MaxEvents 1000 -FilterXPath "*[System[TimeCreated[timediff(@SystemTime) <= 2592000000] and ((Provider[@Name='disk'] and (EventID=7 or EventID=11 or EventID=51 or EventID=52 or EventID=153)) or (Provider[@Name='Ntfs' or @Name='Microsoft-Windows-Ntfs'] and EventID=55) or (Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41) or (Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and EventID=1001) or (Provider[@Name='Display'] and EventID=4101) or (Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2)) or (Provider[@Name='Microsoft-Windows-Kernel-Processor-Power'] and EventID=37))]]")
+    $n = @{ bad = 0; retry = 0; dying = 0; files = 0; off = 0; gpu = 0; hardware = 0; slow = 0 }; $stops = @()
+    foreach ($e in $sys) {
+      switch ("$($e.ProviderName) $($e.Id)") {
+        'disk 7' { $n.bad++ } 'disk 52' { $n.dying++ } 'Display 4101' { $n.gpu++ }
+        { $_ -in 'disk 11', 'disk 51', 'disk 153' } { $n.retry++ }
+        { $_ -like '*Ntfs 55' } { $n.files++ }
+        { $_ -like '*WHEA*' } { $n.hardware++ }
+        { $_ -like '*Processor-Power 37' } { $n.slow++ }
+        'Microsoft-Windows-Kernel-Power 41' { if ([string](& $data $e).BugcheckCode -in '0', '') { $n.off++ } }
+        'Microsoft-Windows-WER-SystemErrorReporting 1001' { if ([string]$e.Properties[0].Value -match '^0x([0-9a-f]+)') { $stops += [pscustomobject]@{ code = [Convert]::ToInt64($Matches[1], 16); when = [DateTimeOffset]::new($e.TimeCreated).ToUnixTimeMilliseconds() } } }
+      }
+    }
+    $apps = @(Get-WinEvent -LogName Application -MaxEvents 1000 -FilterXPath "*[System[((Provider[@Name='Application Error'] and EventID=1000) or (Provider[@Name='Application Hang'] and EventID=1002)) and TimeCreated[timediff(@SystemTime) <= 1209600000]]]" | ForEach-Object { [string]$_.Properties[0].Value } | Where-Object { $_ } | Group-Object | Sort-Object Count -Descending | Select-Object -First 5 | ForEach-Object { [pscustomobject]@{ name = $_.Name; count = $_.Count } })
+    # Wi-Fi: only when the driver let go or could not join, never when a person chose to disconnect
+    $wifi = 0; foreach ($e in @(Get-WinEvent -LogName 'Microsoft-Windows-WLAN-AutoConfig/Operational' -MaxEvents 500 -FilterXPath '*[System[(EventID=8002 or EventID=8003) and TimeCreated[timediff(@SystemTime) <= 604800000]]]')) { $c = [string](& $data $e).ReasonCode; if (($e.Id -eq 8003 -and $c -eq '0') -or ($e.Id -eq 8002 -and $c -eq '229378')) { $wifi++ } }
+    $sysDisk = @(Get-CimInstance Win32_LogicalDiskToPartition | Where-Object { $_.Dependent.DeviceID -eq $env:SystemDrive } | ForEach-Object { if ($_.Antecedent.DeviceID -match '#(\d+),') { [int]$Matches[1] } })[0]
+    $cv = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion'
+    [pscustomobject]@{ counts = [pscustomobject]$n; stops = $stops; apps = $apps; wifi = $wifi
+      restart = (Test-Path "$cv\WindowsUpdate\Auto Update\RebootRequired") -or (Test-Path "$cv\Component Based Servicing\RebootPending")
+      plan = [string](Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes').ActivePowerScheme
+      disk = if ($null -ne $sysDisk) { [string][Ros]::Disk($sysDisk) } else { '' }
+      sticks = @(Get-CimInstance Win32_PhysicalMemory | ForEach-Object { [pscustomobject]@{ bytes = [long]$_.Capacity; speed = [int]$_.Speed; now = [int]$_.ConfiguredClockSpeed } }); slots = [int](Get-CimInstance Win32_PhysicalMemoryArray | Where-Object Use -eq 3 | Measure-Object MemoryDevices -Sum).Sum }
+  }
+  'internet' {
+    # From this PC outwards: the adapter, the router, then two well-known addresses. A ping is a tiny "are you there".
+    # All are asked at the same moment. Who stays silent three times in a row is not asked again: many networks never answer.
+    $ask = { param([string[]]$to, $times)
+      $all = @($to | ForEach-Object { @{ to = $_; ping = New-Object Net.NetworkInformation.Ping; sent = 0; ms = @(); quiet = 0; task = $null } })
+      for ($i = 0; $i -lt $times; $i++) {
+        $now = @($all | Where-Object { $_.quiet -lt 3 -or $_.ms.Count }); if (-not $now.Count) { break }
+        foreach ($a in $now) { $a.sent++; try { $a.task = $a.ping.SendPingAsync($a.to, 1000) } catch { $a.task = $null } }
+        foreach ($a in $now) { $ok = $false; try { if ($a.task) { $r = $a.task.GetAwaiter().GetResult(); if ($r.Status -eq 'Success') { $a.ms += [int]$r.RoundtripTime; $ok = $true } } } catch { }; if ($ok) { $a.quiet = 0 } else { $a.quiet++ } }
+        Start-Sleep -Milliseconds 60
+      }
+      foreach ($a in $all) { $a.ping.Dispose(); [pscustomobject]@{ sent = $a.sent; back = $a.ms.Count; ms = $a.ms } }
+    }
+    $on = @([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and [string]$_.NetworkInterfaceType -notin 'Loopback', 'Tunnel' })
+    $cim = @(Get-CimInstance Win32_NetworkAdapter -Filter 'PhysicalAdapter=1')
+    $list = @(foreach ($a in $on) {
+      $ip = $a.GetIPProperties(); $v4 = @($ip.UnicastAddresses | Where-Object { $_.Address.AddressFamily -eq 'InterNetwork' } | ForEach-Object { [string]$_.Address }); $gw = @($ip.GatewayAddresses | Where-Object { $_.Address.AddressFamily -eq 'InterNetwork' -and [string]$_.Address -ne '0.0.0.0' } | ForEach-Object { [string]$_.Address })
+      $c = $cim | Where-Object { $_.GUID -eq $a.Id } | Select-Object -First 1
+      [pscustomobject]@{ name = $a.Description; wifi = [string]$a.NetworkInterfaceType -eq 'Wireless80211'; bits = [double]$a.Speed; lost = [bool]($v4 -like '169.254.*') -and -not @($v4 -notlike '169.254.*').Count; gateway = [string]$gw[0]; dns = @($ip.DnsAddresses).Count; real = [bool]$c; id = if ($c) { [string]$c.PNPDeviceID } else { '' } }
+    })
+    $main = @($list | Where-Object gateway)[0]
+    $said = @(& $ask (@('1.1.1.1', '8.8.8.8') + @($main.gateway | Where-Object { $_ })) 12)
+    $px = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+    [pscustomobject]@{ adapters = $list; off = @($cim | Where-Object { [int]$_.ConfigManagerErrorCode -eq 22 } | ForEach-Object { [string]$_.Name })
+      router = if ($main) { $said[2] } else { $null }; far = @($said[0..1])
+      proxy = if ($px.ProxyEnable -eq 1) { [string]$px.ProxyServer } else { '' }
+      stopped = @(Get-CimInstance Win32_Service -Filter "Name='Dhcp' OR Name='Dnscache' OR Name='NlaSvc'" | Where-Object { $_.StartMode -eq 'Disabled' } | ForEach-Object { [string]$_.DisplayName }) }
   }
   'bin' {
     $n = 0; $size = 0

@@ -13,19 +13,19 @@
 ## What it does
 | | |
 |---|---|
+| **Find problems** | Checks speed, memory, battery, drives, drivers, internet, crashes and safety with more than 40 rules. Every answer says how it is known, and many have a button that fixes it: repair Windows files, check the drive, restart a device, install a driver. It learns what is normal for your PC, and that stays on your PC. |
 | **Debloat Windows** | Switches off ads, tips and tracking and removes extra apps in one go. Choose Light, Recommended or Everything, and change any tick. One Undo brings it back, and the app tells you when a Windows update puts something back. |
 | **Memory** | Shows live how much memory is in use and by what, and gives back what programs are not using. It tells you what was really gained. Programs stay open. |
 | **PC details** | Every part of the PC in detail: processor, caches, memory modules, board, BIOS, graphics, drives and their health, screens and network. Copy it or save it. Serial numbers are never included. |
 | **Before and after** | Measures startup time, free space, memory and background programs, so you can see if a clean-up helped. Also makes a weekly report if you want one. |
-| **Internet and Wi-Fi** | Tests your real download and upload speed and reaction time, and shows how good the Wi-Fi is here. |
-| **Battery** | How much the battery still holds compared with new, and its history. |
-| **Drivers** | Devices with a problem, what Windows Update offers, and your makers' own pages. It never installs a driver by itself. |
+| **Internet and Wi-Fi** | Finds out whether the Wi-Fi, the router, the line or the name service (DNS) is the problem. Tests real speed and reaction time, also while something downloads. |
+| **Battery** | How much the battery still holds compared with new, its history, and faults such as a weak charger. |
+| **Drivers** | Finds devices with a missing, broken or switched-off driver, and installs the right one from Microsoft's Windows Update or your maker's own program after you say yes. Never from a third-party driver site. |
 | **Quiet watch** | Off by default. Tells you when a program adds itself to startup or to the background. |
 | **Game mode** | Pauses the programs you choose while you play, and lets them go on afterwards. |
 | **Small widget** | Processor, memory and free space in a small window on the desktop. |
 | **Live view** | Moving graphs of the processor, each thread and memory, with the busiest programs. |
 | **Clean up** | Removes old temporary files, error reports and browser cache. You choose what goes, see live progress, and can stop at any time. |
-| **PC check-up** | Says in plain words why a PC may be slow: disk space, memory, startup programs, antivirus, updates, drives and battery. |
 | **Large and duplicate files** | Finds files over 100 MB and exact copies. What you choose goes to the Recycle Bin, and one copy always stays. |
 | **Update apps** | Finds newer versions of your installed programs through winget, Windows' own updater. |
 | **Installed apps** | Uninstalls programs, then shows folders they left behind. What you choose goes to the Recycle Bin. |
@@ -38,7 +38,7 @@
 | **Move to a new PC** | Saves the names of your programs in a small file and installs them again on another PC through winget. You can also share the list as a web page or text. |
 | **Windows 11 check** | Compares this PC with Microsoft's published minimum for Windows 11. |
 | **Light and dark** | Follows Windows, or change it with the icon at the top right. |
-| **Languages** | Menus, titles and buttons in English, Spanish, French, German, Portuguese and Hindi. Longer texts are still in English. |
+| **Languages** | English (US), German, French, Japanese, Korean, Hindi, Spanish and Portuguese, from the button at the top. Some longer texts are still in English. |
 | **Find a tool** | Press Ctrl+K and type what you want to do. |
 | **Store** | 12 categories of free software from official sources. It also works offline, except Giveaways. |
 | **Undo timeline** | Every change is written down, and most can be put back with one click. |

@@ -7,7 +7,7 @@ function h(tag, props = {}, ...kids) {
     if (v == null || v === false) continue;
     if (k === 'aria-label' || k === 'placeholder') e.setAttribute(k, T(v)); else if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && k !== 'style') e[k] = v; else e.setAttribute(k, v);
   }
-  e.append(...kids.flat().filter((k) => k != null && k !== false).map((k) => (typeof k === 'string' ? T(k) : k))); return e;
+  e.append(...kids.flat().filter((k) => k != null && k !== false).map((k) => (typeof k === 'string' || k.t ? T(k) : k))); return e;
 }
 const ICON = {
   battery: 'M3 8h15v8H3zM18 11h3v2h-3M6 11v2M9 11v2M12 11v2', driver: 'M12 3v6M8 9h8v5a4 4 0 0 1-8 0zM12 18v3M9 5V3M15 5V3', score: 'M5 20V10M12 20V4M19 20v-7M3 20h18', watch: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6', game: 'M7 8h10a5 5 0 0 1 4.500 7c-1 2.500-3 2.500-4.500 1l-1-1H8l-1 1c-1.500 1.500-3.500 1.500-4.500-1A5 5 0 0 1 7 8zM8 10.500v3M6.500 12h3M15.500 11v.01M17.500 13v.01', wifi: 'M3 9a13 13 0 0 1 18 0M6 12.500a8.500 8.500 0 0 1 12 0M9 16a4 4 0 0 1 6 0M12 19v.01', pcinfo: 'M4 5h16v11H4zM9 20h6M12 16v4M8 9h8M8 12h5',
@@ -65,6 +65,26 @@ const head = (title, text, extra) => h('div', { class: 'head' }, h('div', {}, h(
 const empty = (title, text) => h('div', { class: 'empty' }, h('h2', {}, title), h('p', {}, text));
 const meter = (part, warn) => h('div', { class: 'meter' + (warn ? ' warn' : '') }, h('i', { style: `width:${Math.min(100, Math.max(1, part * 100))}%` }));
 // Windows and other programs need these, so there is no Uninstall button for them
+// One answer of the diagnosis: what, how we know, and the button that fixes it
+const AREA = [['speed', 'Speed'], ['memory', 'Memory'], ['battery', 'Battery'], ['drives', 'Drives'], ['drivers', 'Drivers'], ['internet', 'Internet and Wi-Fi'], ['crashes', 'Crashes'], ['safety', 'Safety']];
+const FIXES = { dns: 'Clear saved addresses', chkdsk: 'Check the drive', repair: 'Repair Windows files', memtest: 'Test the memory', restartdevice: 'Restart the device', enabledevice: 'Switch on' };
+const LONG = { chkdsk: 'This takes a few minutes. You can go on working.', repair: 'This takes 5 to 30 minutes. You can go on working.', restartdevice: 'The device stops for a moment. If it is the network, the internet is gone for a few seconds.', memtest: 'Windows restarts to test the memory. Save your work first. Windows asks before it starts.' };
+async function fixIt(id, kind, btn, after) {
+  if (LONG[kind] && !(await say(FIXES[kind], LONG[kind], 'Go on'))) return; const d = await act(btn, 'Working', () => window.ros.fix(id), ['driver', 'timeline']);
+  if (!d || d.opened) return; await say(d.restart ? 'Restart the PC to finish' : 'Done', d.text); after?.();
+}
+function finding(f, after) {
+  const word = f.state === 'look' ? (f.level > 1 ? 'Act now' : 'Look at this') : { tip: 'Could be better', good: 'Good', unknown: 'Not known' }[f.state], b = [];
+  if (f.fix) b.push(h('button', { class: 'btn' + (f.state === 'look' ? '' : ' alt'), 'data-fix': f.fix, onclick: (e) => fixIt(f.id, f.fix, e.currentTarget, after) }, FIXES[f.fix] || (f.fix === 'scanner' ? 'Get Microsoft’s scanner' : 'Open Windows Settings')));
+  if (f.go && f.go !== here) b.push(h('button', { class: 'btn alt', 'aria-label': T('Open') + ': ' + T(PAGES[f.go][0]), onclick: () => show(f.go) }, 'Open'));
+  return h('div', { class: 'row wrap', 'data-area': f.area }, h('span', { class: 'state ' + (f.level > 1 ? 'now' : f.state) }, word), h('div', { class: 't' }, h('h3', {}, f.title), h('p', {}, f.text)), b.length > 0 && h('div', { class: 'acts' }, b));
+}
+// The same diagnosis for one part of the PC, at the top of its page
+function diag(m, area, spare) {
+  const box = h('div', { class: 'list' }, h('div', { class: 'row wait' }, (() => { const r = ring(); r.set(null); return r; })(), 'Looking for problems')), all = h('section', { class: 'diag', 'data-diag': area, role: 'status' }, h('div', { class: 'sec' }, h('h2', {}, 'Diagnosis'), h('button', { class: 'btn alt', onclick: () => go() }, 'Look again')), box); let n = 0;
+  const go = async () => { const mine = ++n; all.dataset.state = 'busy'; const r = await window.ros.diagnose(area).catch(() => null); if (mine !== n || !m.isConnected) return; const l = r?.findings.filter((f) => !spare?.(f)) || []; box.replaceChildren(...(l.length ? l.map((f) => finding(f, go)) : [h('div', { class: 'row' }, r && !r.failed.length ? 'Nothing to report here.' : 'Windows did not answer. Try again in a moment.')])); all.dataset.state = 'done'; };
+  go(); return all;
+}
 const KEEP = /^Microsoft Edge( WebView2 Runtime| Update)?$/;
 const once = {}; // a check runs once per visit to the app, not on every click
 const get = (k, ...a) => (once[k + a] ??= window.ros[k](...a).catch((e) => { delete once[k + a]; throw e; }));
@@ -185,12 +205,15 @@ const PAGES = {
     pick.onchange = () => { shown = 24; draw(); }; more.onclick = () => { shown += 24; draw(); };
     await open(storeCat);
   }],
-  checkup: ['PC check-up', async (m) => {
-    const save = h('button', { class: 'btn', disabled: true, onclick: async () => { const p = await window.ros.saveReport(); if (p) say('Report saved', p); } }, 'Save report'), wait = loader('Checking your PC');
-    m.append(head('PC check-up', 'Why your PC may be slow, and whether it is healthy. Checking changes nothing.', save), wait);
-    const r = await window.ros.checkup(), word = { look: 'Look at this', good: 'Good', unknown: 'Not known' }, n = r.findings.filter((f) => f.state === 'look').length;
-    wait.remove(); save.disabled = false;
-    m.append(h('div', { class: 'sec' }, h('h2', {}, n ? `${count(n, 'thing')} to look at` : 'No problems found')), h('div', { class: 'list' }, r.findings.map((f) => h('div', { class: 'row wrap' }, h('span', { class: 'state ' + f.state }, word[f.state]), h('div', { class: 't' }, h('h3', {}, f.title), h('p', {}, f.text)), f.go && h('button', { class: 'btn alt', 'aria-label': `Open ${PAGES[f.go][0]}`, onclick: () => show(f.go) }, 'Open')))));
+  checkup: ['Find problems', async (m) => {
+    const save = h('button', { class: 'btn', disabled: true, onclick: async () => { const p = await window.ros.saveReport(); if (p) say('Report saved', p); } }, 'Save report');
+    const j = job('Checking every part of this PC'), off = window.ros.on('progress', (d) => { if (d.look === 'all') j.at(d.part, 'Reading what Windows wrote down', ''); });
+    m.append(head('Find problems', 'Every part of this PC, checked against what Windows and the hardware report. You see what is wrong, how we know, and what fixes it.', h('div', { class: 'acts' }, h('button', { class: 'btn alt', onclick: () => again('checkup') }, 'Look again'), save)), j); j.at(0, 'Reading what Windows wrote down', '');
+    let r; try { r = await window.ros.checkup(); } finally { off(); j.remove(); } const n = r.findings.filter((f) => f.state === 'look').length, tips = r.findings.filter((f) => f.state === 'tip').length, good = r.findings.filter((f) => f.state === 'good').length; save.disabled = false;
+    const g = ring(String(n), ''); g.set(good / r.findings.length || 0); g.say(n ? String(n) : icon('tick'), '');
+    m.append(h('section', { class: 'hero small' }, g, h('div', { class: 'body' }, h('h2', { role: 'status' }, n === 1 ? '1 problem found' : n ? { t: '{0} problems found', a: [n] } : 'No problems found'), h('p', {}, { t: 'Fine: {0}. Could be better: {1}.', a: [good, tips] }), r.failed.length > 0 && h('p', {}, 'Windows did not answer every question, so some checks are missing.'))));
+    const group = (title, l) => l.length > 0 && m.append(h('div', { class: 'sec', style: 'margin-top:28px' }, h('h2', {}, title)), h('div', { class: 'list found-list' }, l.map((f) => finding(f, () => again('checkup')))));
+    group('What to fix', r.findings.filter((f) => f.state === 'look')); for (const [id, title] of AREA) group(title, r.findings.filter((f) => f.area === id && f.state !== 'look'));
     const top = (title, list, val, part) => list.length && [h('div', { class: 'sec' }, h('h2', {}, title)), h('div', { class: 'list' }, list.map((p) => h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, p.name)), meter(part(p)), h('div', { class: 'n', style: 'width:90px' }, val(p)))))];
     m.append(...[top('Using the most memory now', r.busy.memory, (p) => size(p.bytes), (p) => p.bytes / r.pc.memTotal), top('Using the processor now', r.busy.cpu, (p) => `${Math.round(p.cpu)}%`, (p) => p.cpu / 100)].filter(Boolean).flat());
   }],
@@ -395,8 +418,9 @@ const PAGES = {
     };
     draw(a.news);
     const cur = await window.ros.look(), looks = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Look of the app', style: 'margin:0' }, [['system', 'Same as Windows'], ['light', 'Light'], ['dark', 'Dark']].map(([id, t]) => h('button', { 'data-look': id, 'aria-pressed': String(id === cur), onclick: async () => { const now = await window.ros.look(id); looks.childNodes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.look === now))); } }, t)));
-    m.append(h('div', { class: 'sec', style: 'margin-top:32px' }, h('h2', {}, 'Look')), h('div', { class: 'list' }, h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, 'Colours'), h('p', {}, 'Light, dark, or whatever Windows uses.')), looks), h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, 'Language'), h('p', {}, 'Menus, titles and buttons. Longer texts are still in English.')), h('select', { id: 'lang', 'aria-label': 'Language', onchange: async (e) => { const p = await window.ros.setPref('lang', e.target.value); await setLang(p.lang); again('about'); } }, Object.entries(LANGS).map(([id, t]) => h('option', { value: id, selected: id === spoken }, t))))));
+    m.append(h('div', { class: 'sec', style: 'margin-top:32px' }, h('h2', {}, 'Look')), h('div', { class: 'list' }, h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, 'Colours'), h('p', {}, 'Light, dark, or whatever Windows uses.')), looks), h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, 'Language'), h('p', {}, 'Menus, buttons and every diagnosis. Some longer texts are still in English.')), h('select', { id: 'lang', 'aria-label': 'Language', onchange: async (e) => { const p = await window.ros.setPref('lang', e.target.value); await setLang(p.lang); again('about'); } }, Object.entries(LANGS).map(([id, t]) => h('option', { value: id, selected: id === spoken }, t))))));
     m.append(h('div', { class: 'sec', style: 'margin-top:32px' }, h('h2', {}, 'Good to know')), h('div', { class: 'list' },
+      h('div', { class: 'row wrap' }, h('div', { class: 't' }, h('h3', {}, 'What the app learned about this PC'), h('p', {}, 'To notice slow changes, it keeps a few numbers: free space, memory in use and the largest programs. They stay on this PC.')), h('button', { class: 'btn alt', 'aria-label': 'Forget what was learned', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; await window.ros.forget(); b.textContent = T('Forgotten'); } }, 'Forget it')),
       h('div', { class: 'row wrap' }, h('div', { class: 't' }, h('h3', {}, 'Your privacy'), h('p', {}, 'No files, names or details of your PC are sent, and nothing is tracked. The app gets its lists from our website, Store pictures from the sites that own them, and updates from GitHub and Windows’ own updater.'))),
       link('Source code', 'See exactly how the app works, on GitHub.', 'code', 'Open'), link('Report a problem', 'Tell us what went wrong or what you would like.', 'problem', 'Open'), link('Website', 'ftfxtechsolutions.com/resource-os', 'page', 'Open')));
   }],

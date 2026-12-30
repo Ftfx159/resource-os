@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
+const { createHash } = require('node:crypto'), { readFileSync } = require('node:fs');
 
 const BUILTIN = require('./builtin');
 const DAY = 86400000;
@@ -13,8 +14,17 @@ const script = (name) => path.join(__dirname, name).replace('app.asar' + path.se
 // a newer PowerShell passes its own module folders on, and Windows PowerShell cannot use those
 const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'psmodulepath'));
 
+// The scripts lie beside the sealed app file. Before every use they must be exactly the ones this version was made with,
+// so another program cannot put its own commands in them. A copy started from the source code has no such list.
+const SEALED = __dirname.includes('app.asar');
+let marks = null;
+function sound(dir = path.dirname(script('read-pc.ps1')), list = null) {
+  if (!SEALED && !list) return; marks ??= list ? null : require('./hashes.json');
+  for (const [name, want] of Object.entries(list || marks)) { let have = ''; try { have = createHash('sha256').update(readFileSync(path.join(dir, name))).digest('hex'); } catch { /* missing */ } if (have !== want) throw new Error('A file of Resource OS was changed by something else, so nothing was run. Install it again from the official page.'); }
+}
 function readPc(what, ...more) {
   return new Promise((resolve, reject) => {
+    try { sound(); } catch (e) { return reject(e); }
     execFile(POWERSHELL, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script('read-pc.ps1'), '-What', what, ...more],
       { windowsHide: true, env: cleanEnv(), timeout: 45000, maxBuffer: 16 * 1024 * 1024, encoding: 'utf8' },
       (err, out) => { try { if (err) throw err; resolve(JSON.parse(out || '[]')); } catch (e) { reject(e); } });
@@ -119,4 +129,4 @@ async function builtin() {
   return BUILTIN.filter((b) => have.has(b.id.toLowerCase()));
 }
 
-module.exports = { stale, inUse, dirsOf, browserCaches, readPc, POWERSHELL, script, cleanEnv, builtin, GROUPS, pc, junk, junkSize, space, spaceSize, folderSize, startup: () => readPc('startup'), apps: () => readPc('apps') };
+module.exports = { sound, stale, inUse, dirsOf, browserCaches, readPc, POWERSHELL, script, cleanEnv, builtin, GROUPS, pc, junk, junkSize, space, spaceSize, folderSize, startup: () => readPc('startup'), apps: () => readPc('apps') };
