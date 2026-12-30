@@ -6,17 +6,20 @@ const { cleanFolder, b64 } = require('../src/actions'), checks = require('../src
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ros-')), DAY = 86400000, old = new Date(Date.now() - 3 * DAY);
 const put = (p, n, t) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, Buffer.alloc(n)); if (t) fs.utimesSync(p, t, t); };
 const ps = (c) => execFileSync(checks.POWERSHELL, ['-NoProfile', '-Command', `$PSModuleAutoLoadingPreference='None'; 'Microsoft.PowerShell.Management','Microsoft.PowerShell.Utility','Appx' | % { Import-Module "$PSHOME\\Modules\\$_" }; ` + c], { encoding: 'utf8' }).trim();
+const aged = (d) => ps(`$t=(Get-Date).AddDays(-3); foreach ($i in @(Get-Item -LiteralPath '${d}') + @(Get-ChildItem -LiteralPath '${d}' -Recurse -Force)) { if ($i.PSIsContainer -or $i.LastWriteTime -lt $t.AddDays(1)) { $i.CreationTime=$t } }`); // files that were also made here days ago, like real leftovers
 const change = (...a) => execFileSync(checks.POWERSHELL, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', checks.script('change-pc.ps1'), ...a], { encoding: 'utf8' }).trim();
 
 test('cleaning removes only old files and never goes through links', { skip }, async () => {
   const d = tmp(), safe = tmp();
   put(path.join(d, 'old/a.tmp'), 100, old); put(path.join(d, 'old/deep/b.tmp'), 50, old); put(path.join(d, 'new.tmp'), 10); put(path.join(d, 'mixed/new.tmp'), 10); put(path.join(d, 'mixed/old.tmp'), 7, old);
+  put(path.join(d, 'top.tmp'), 5, old); aged(d); put(path.join(d, 'project/lib/unpacked-today.js'), 9, old); put(path.join(d, 'unpacked-today.zip'), 9, old);
   put(path.join(safe, 'photo.jpg'), 999, old); fs.symlinkSync(safe, path.join(d, 'link'), 'junction');
-  assert.deepEqual(await cleanFolder(d, DAY), { files: 3, bytes: 157, left: 1 });
-  for (const p of [path.join(safe, 'photo.jpg'), path.join(d, 'link'), path.join(d, 'new.tmp'), path.join(d, 'mixed/new.tmp')]) assert.ok(fs.existsSync(p), p);
+  assert.equal((await checks.folderSize(d, { olderThan: DAY })).bytes, 155, 'the page counts the same files');
+  assert.deepEqual(await cleanFolder(d, DAY), { files: 3, bytes: 155, left: 1 });
+  for (const p of [path.join(safe, 'photo.jpg'), ...['link', 'new.tmp', 'mixed/new.tmp', 'mixed/old.tmp', 'project/lib/unpacked-today.js', 'unpacked-today.zip'].map((x) => path.join(d, x))]) assert.ok(fs.existsSync(p), p);
 });
 test('cleaning tells how far it is and stops when asked', { skip }, async () => {
-  const d = tmp(), seen = []; for (let i = 0; i < 20; i++) put(path.join(d, `f${i}.tmp`), 10, old);
+  const d = tmp(), seen = []; for (let i = 0; i < 20; i++) put(path.join(d, `f${i}.tmp`), 10, old); aged(d);
   const r = await cleanFolder(d, DAY, (n) => { seen.push(n.files); return n.files === 5; }); assert.equal(r.files, 5); assert.deepEqual(seen, [1, 2, 3, 4, 5]); assert.equal(fs.readdirSync(d).length, 15);
 });
 test('cleaning refuses drives, main folders and unclear places, and skips a folder that is a link', { skip }, async () => {
