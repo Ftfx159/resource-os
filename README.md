@@ -21,7 +21,7 @@
 | **Ads and privacy** | Switches off suggestions, ads and tracking in Windows. |
 | **Check a file** | Shows who signed a download, and warns when it was changed or pretends to be a photo or document. |
 | **What changed** | Lists programs, startup entries and background tasks added since last time. |
-| **Store** | 12 categories of free software from official sources. The lists come with the app, so it also works offline. |
+| **Store** | 12 categories of free software from official sources. It also works offline, except Giveaways. |
 | **Undo timeline** | Every change is written down, and most can be put back with one click. |
 
 ![Cleaning with live progress](docs/cleaning.png)
@@ -46,13 +46,13 @@ Windows 10 and Windows 11, 64-bit. It also runs on Windows 11 for ARM. Windows 7
 ## What it never does
 - No registry cleaner and no scary messages to make you act.
 - It never switches off Windows security or updates.
-- It sends nothing about your PC. It asks the website only for the software lists and the number of the newest version.
+- No files, names or details of your PC are sent, and nothing is tracked. The app gets its lists from our website, Store pictures from the sites that own them (such as Flathub and Apple), and updates from GitHub and winget.
 - No other programs come with the installer.
 
 ## Questions
 **Is it really free?** Yes. Some entries in the Store are sponsored, and those are always labelled.
 
-**Can cleaning remove my photos or documents?** No. Clean up only looks in the temporary and cache folders listed in [checks.js](src/checks.js), and the Recycle Bin if you choose it.
+**Can cleaning remove my photos or documents?** Not from your own folders: Clean up only looks in the temporary and cache folders listed in [checks.js](src/checks.js). It empties the Recycle Bin only if you choose that, and what was in it is then gone.
 
 **How do I remove the app?** Like any other program, in Windows Settings > Apps.
 

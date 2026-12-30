@@ -85,7 +85,7 @@ const PAGES = {
     const cats = await get('categories'), pick = h('select', { 'aria-label': 'Group' }), found = h('p', { class: 'found', role: 'status' });
     const tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Categories' }, cats.map((c) => h('button', { 'data-cat': c.id, onclick: () => { box.value = ''; open(c.id); } }, c.name)));
     const grid = h('div', { class: 'grid' }), more = h('button', { class: 'btn alt more', hidden: true }, 'Show more'), retry = h('button', { class: 'btn alt', hidden: true, onclick: () => open(storeCat) }, 'Try again');
-    m.append(head('Store', 'Everything in Resource OS, from official sources. Lists you have opened also work without internet.', box), tabs, h('div', { class: 'bar2' }, found, pick), retry, grid, more);
+    m.append(head('Store', 'Everything in Resource OS, from official sources. It also works without internet, except Giveaways.', box), tabs, h('div', { class: 'bar2' }, found, pick), retry, grid, more);
     let shown = 24, list = [], ask = 0, offline = false;
     const live = (i) => !i.ends || Date.parse(i.ends) > Date.now();
     const card = (i) => {
@@ -278,7 +278,7 @@ const PAGES = {
     };
     draw(a.news);
     m.append(h('div', { class: 'sec', style: 'margin-top:32px' }, h('h2', {}, 'Good to know')), h('div', { class: 'list' },
-      h('div', { class: 'row wrap' }, h('div', { class: 't' }, h('h3', {}, 'Your privacy'), h('p', {}, 'Nothing about your PC is sent. The app only asks the website for the software lists and the number of the newest version.'))),
+      h('div', { class: 'row wrap' }, h('div', { class: 't' }, h('h3', {}, 'Your privacy'), h('p', {}, 'No files, names or details of your PC are sent, and nothing is tracked. The app gets its lists from our website, Store pictures from the sites that own them, and updates from GitHub and Windows’ own updater.'))),
       link('Source code', 'See exactly how the app works, on GitHub.', 'code', 'Open'), link('Report a problem', 'Tell us what went wrong or what you would like.', 'problem', 'Open'), link('Website', 'ftfxtechsolutions.com/operating-system', 'page', 'Open')));
   }],
 };
