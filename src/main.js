@@ -34,10 +34,13 @@ const bar = (d) => { if (Date.now() - spoke > 80) { spoke = Date.now(); tell('pr
 handle('junkSize', async (id) => (sizes[id] = await checks.junkSize(id)));
 handle('stop', () => { stop = true; });
 for (const n of ['pc', 'junk', 'startup', 'apps', 'builtin', 'space', 'spaceSize']) handle(n, (...a) => checks[n](...a));
+// These report how far they are and can be stopped. Two at once would mix up their numbers and their Stop buttons.
+const LONG = new Set(['clean', 'install', 'updateAll', 'update', 'debloat', 'undo', 'trash', 'leftovers', 'deep', 'fragRun']), ONE = 'Something else is still running. Wait until it is finished, then try again.'; let running = false;
 for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'debloat', 'keep', 'undo', 'memory', 'leftovers', 'fix', 'driver', 'makerTool', 'close', 'block', 'component', 'updateAll', 'points', 'pointOn', 'pointMake', 'pointDrop', 'registry', 'deep', 'sleepFile', 'fragLook', 'fragRun', 'browserClean', 'addon', 'siteQuiet']) handle('do:' + n, async (...a) => {
   if (!CAN_CHANGE) return { error: 'This is a test copy, so nothing on this PC was changed.' };
+  const long = LONG.has(n); if (long && running) return { error: ONE };
   try {
-    stop = false; spoke = 0; let moved = 0;
+    if (long) { running = true; stop = false; spoke = 0; } let moved = 0;
     const bin = async (p) => { await shell.trashItem(p); bar({ files: ++moved, part: moved / a[0].length }); };
     const done = await (n === 'install' ? actions.install(kit, a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'updateAll' ? actions.updateAll(a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'block' ? (onlineNow.has(a[0]) ? actions.block(a[0], Boolean(a[1]), onlineNow.get(a[0])) : Promise.reject(new Error('Look again first, then choose the program.'))) : n === 'fix' ? fix(a[0]) : n === 'driver' ? actions.driver(offers.filter((o) => Array.isArray(a[0]) && a[0].includes(o.id))) : n === 'makerTool' ? actions.makerTool(makers.some((m) => m.id === a[0]) ? drivers.TOOLS[a[0]] : null) : n === 'trash' ? actions.trash(found, a[0], bin) : n === 'leftovers' ? actions.leftovers(last, a[0], bin) : n === 'clean' ? actions.clean(a[0], { sizes, report: bar, stopped: () => stop }) : ['browserClean', 'addon', 'siteQuiet'].includes(n) ? actions[n](...a, lastBrowsers) : n === 'deep' ? actions.deep(a[0], { report: (d) => tell('progress', d) }) : n === 'fragRun' ? actions.fragRun(a[0], a[1], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'debloat' || n === 'undo' ? actions[n](a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : actions[n](...a));
     if (n === 'trash' && found) { const gone = new Set(done.gone); found = { ...found, big: found.big.filter((f) => !gone.has(f.path)), groups: found.groups.map((g) => g.filter((f) => !gone.has(f.path))).filter((g) => g.length > 1) }; }
@@ -45,7 +48,7 @@ for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'u
     if (n === 'leftovers') last = null;
     if (done?.store) await shell.openExternal('ms-windows-store://pdp/?ProductId=' + done.store);
     return { done };
-  } catch (e) { return { error: e.message }; }
+  } catch (e) { return { error: e.message }; } finally { if (long) running = false; }
 });
 handle('privacy', () => privacy.list(checks.readPc));
 // Care for Windows: what is there, without changing anything
@@ -135,7 +138,7 @@ handle('getNew', async () => {
 });
 const LINKS = { page: 'https://ftfxtechsolutions.com/resource-os/windows', cpus: 'https://learn.microsoft.com/windows-hardware/design/minimum/windows-processor-requirements', code: 'https://github.com/Ftfx159/resource-os', problem: 'https://github.com/Ftfx159/resource-os/issues/new/choose' };
 handle('link', (k) => { if (Object.hasOwn(LINKS, k)) return shell.openExternal(LINKS[k]); });
-handle('findFiles', async (again) => (found = (!again && found) || await files.scan(['desktop', 'documents', 'downloads', 'music', 'pictures', 'videos'].map((n) => app.getPath(n)), { report: bar })));
+handle('findFiles', async (again) => (found = (!again && found) || await files.scan(['desktop', 'documents', 'downloads', 'music', 'pictures', 'videos'].map((n) => app.getPath(n)), { report: (d) => bar({ ...d, finding: true }) })));
 handle('showFile', (p) => { if (found && [...found.big, ...found.groups.flat()].some((f) => f.path === p)) shell.showItemInFolder(p); });
 handle('timeline', () => timeline.list());
 handle('settings', (page) => { if (['startupapps', 'privacy-webcam', 'privacy-microphone', 'privacy-location', 'windowsupdate-optionalupdates', 'appsfeatures', 'storagesense'].includes(page)) return shell.openExternal('ms-settings:' + page); });
@@ -248,7 +251,7 @@ handle('memory', async () => (await checks.readPc('memory'))[0] || null);
 handle('battery', async () => (await checks.readPc('batteries'))[0] || null);
 // Internet
 handle('wifi', async () => { const [r] = await checks.readPc('wifi'); return { wifi: speed.wifi(r.wifi), wired: r.wired.filter((w) => !r.wifi.some((l) => l.startsWith(w.name + '|')) && w.bits > 1e7 && w.bits < 1e12 && !/bluetooth/i.test(w.name)) }; });
-handle('speed', async () => { stop = false; spoke = 0; try { const r = await speed.run({ report: bar, stopped: () => stop }); return { done: r.down ? { ...r, text: speed.good(r.down) } : r }; } catch (e) { return { error: e.message }; } });
+handle('speed', async () => { if (running) return { error: ONE }; running = true; stop = false; spoke = 0; try { const r = await speed.run({ report: bar, stopped: () => stop }); return { done: r.down ? { ...r, text: speed.good(r.down) } : r }; } catch (e) { return { error: e.message }; } finally { running = false; } });
 // Drivers
 let makers = [], offers = [], broken = []; // only what was really found can be installed, restarted or opened
 handle('drivers', async () => { const [raw] = await checks.readPc('drivers'), r = drivers.shape(raw); makers = r.makers; broken = r.problems;

@@ -260,8 +260,17 @@ try {
       if ($cmd -match '^\s*"([^"]+)"\s*(.*)$' -or $cmd -match '^\s*(.+?\.exe)\s*(.*)$') { $exe = $Matches[1]; $rest = $Matches[2] } else { throw 'This app did not give a way to uninstall it.' }
       if ($exe -match '(^|\\)msiexec(\.exe)?$') { $exe = "$env:SystemRoot\System32\msiexec.exe"; $rest = $rest -replace '/I\s*\{', '/X{' }
       elseif (-not (Test-Path -LiteralPath $exe)) { throw 'The uninstaller of this app is missing.' }
-      $p = if ($rest) { Start-Process -FilePath $exe -ArgumentList $rest -PassThru } else { Start-Process -FilePath $exe -PassThru }
-      if ($p) { $p.WaitForExit(600000) | Out-Null }
+      $from = [DateTime]::Now.AddSeconds(-1); $p = if ($rest) { Start-Process -FilePath $exe -ArgumentList $rest -PassThru } else { Start-Process -FilePath $exe -PassThru }
+      # Many uninstallers copy themselves, start the copy and end at once. So everything they started is waited for, until the entry is gone.
+      Import-Module "$PSHOME\Modules\CimCmdlets"; $known = @{}; if ($p) { $known[[int]$p.Id] = 1 }; $quiet = 0; $late = 0; $end = [DateTime]::Now.AddMinutes(10)
+      while ([DateTime]::Now -lt $end) {
+        $new = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, CreationDate | Where-Object { $_.CreationDate -ge $from }); $alive = 0
+        do { $more1 = $false; foreach ($x in $new) { if ($known[[int]$x.ParentProcessId] -and -not $known[[int]$x.ProcessId]) { $known[[int]$x.ProcessId] = 1; $more1 = $true } } } while ($more1)
+        foreach ($x in $new) { if ($known[[int]$x.ProcessId]) { $alive++ } }
+        if (-not $alive) { if (++$quiet -ge 4) { break } } else { $quiet = 0 }
+        if (-not (Test-Path -LiteralPath "Registry::$key") -and (-not $alive -or ++$late -ge 40)) { break }   # some open a web page at the end; that is not waited for
+        Start-Sleep -Milliseconds 700
+      }
     }
   }
   ConvertTo-Json $more -Compress -Depth 7

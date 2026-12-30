@@ -379,9 +379,6 @@ Kind of task|Art der Aufgabe|Type de tâche|作業の種類|작업 종류|का
 Ready to use|Bereit zur Nutzung|Prêt à l’emploi|すぐ使えます|바로 사용 가능|इस्तेमाल के लिए तैयार|Listo para usar|Pronto para usar
 Ready. One place is left for you to fill in|Fertig. Eine Stelle füllen Sie noch aus|Prêt. Il reste un endroit à compléter|完成。あと1か所を入力してください|완료. 한 곳만 직접 채우세요|तैयार। एक जगह आपको भरनी है|Listo. Queda un hueco por completar|Pronto. Falta você preencher um ponto
 Ready. {0} places are left for you to fill in|Fertig. {0} Stellen füllen Sie noch aus|Prêt. Il reste {0} endroits à compléter|完成。あと{0}か所を入力してください|완료. {0}곳을 직접 채우세요|तैयार। {0} जगहें आपको भरनी हैं|Listo. Quedan {0} huecos por completar|Pronto. Faltam {0} pontos para você preencher
-was in your text|stand in Ihrem Text|dans votre texte|文章にあり|글에 있음|आपके लेख में था|estaba en su texto|estava no seu texto
-Your text left these open: {0}.|Das ließ Ihr Text offen: {0}.|Votre texte ne précise pas : {0}.|文章に書かれていない点: {0}。|글에 없던 내용: {0}.|आपके लेख में ये बातें नहीं थीं: {0}।|Su texto no decía esto: {0}.|Seu texto não dizia isto: {0}.
-Your text already said everything a good prompt needs.|Ihr Text enthielt schon alles, was ein guter Prompt braucht.|Votre texte contenait déjà tout ce qu’il faut à un bon prompt.|良いプロンプトに必要なことはすべて書かれていました。|좋은 프롬프트에 필요한 내용이 이미 다 있었습니다.|अच्छे प्रॉम्प्ट के लिए ज़रूरी सब कुछ आपके लेख में था।|Su texto ya decía todo lo que necesita un buen prompt.|Seu texto já dizia tudo o que um bom prompt precisa.
 There are private details in your text|Ihr Text enthält private Angaben|Votre texte contient des données privées|文章に個人情報があります|글에 개인정보가 있습니다|आपके लेख में निजी जानकारी है|Hay datos privados en su texto|Há dados privados no seu texto
 An e-mail address, phone number, card number or password does not belong in an AI.|E-Mail-Adresse, Telefonnummer, Kartennummer oder Passwort gehören nicht in eine KI.|Une adresse e-mail, un numéro de téléphone ou de carte ou un mot de passe n’ont pas leur place dans une IA.|メールアドレス、電話番号、カード番号、パスワードはAIに入力しないでください。|이메일 주소, 전화번호, 카드 번호, 비밀번호는 AI에 넣지 마세요.|ईमेल पता, फ़ोन नंबर, कार्ड नंबर या पासवर्ड AI में नहीं डालना चाहिए।|Un correo, teléfono, número de tarjeta o contraseña no deben ponerse en una IA.|E-mail, telefone, número de cartão ou senha não devem ir para uma IA.
 Hide them|Verbergen|Les masquer|隠す|숨기기|छिपाएँ|Ocultarlos|Ocultar
@@ -527,6 +524,72 @@ Update 1 program?|1 Programm aktualisieren?|Mettre à jour 1 programme ?|1 個�
 1 newer version found.|1 neuere Version gefunden.|1 version plus récente trouvée.|新しいバージョンが 1 件あります。|새 버전 1개를 찾았습니다.|1 नया वर्शन मिला।|1 versión nueva encontrada.|1 versão nova encontrada.
 1 app was not opened for 3 months.|1 App wurde seit 3 Monaten nicht geöffnet.|1 app n’a pas été ouverte depuis 3 mois.|1 個のアプリが3か月開かれていません。|앱 1개를 3개월 동안 열지 않았습니다.|1 ऐप 3 महीने से नहीं खोला गया।|1 app lleva 3 meses sin abrirse.|1 app não é aberto há 3 meses.
 Any AI|Jede KI|Toute IA|すべてのAI|모든 AI|कोई भी AI|Cualquier IA|Qualquer IA
+Who is it for?|Für wen ist es?|Pour qui est-ce ?|誰のためですか？|누구를 위한 건가요?|यह किसके लिए है?|¿Para quién es?|Para quem é?
+What should the AI know?|Was soll die KI wissen?|Que doit savoir l’IA ?|AIに伝えておくことは？|AI가 알아야 할 것은?|AI को क्या पता होना चाहिए?|¿Qué debe saber la IA?|O que a IA deve saber?
+How should it sound?|Wie soll es klingen?|Quel ton employer ?|どんな口調にしますか？|어떤 말투로 할까요?|लहजा कैसा हो?|¿Qué tono debe tener?|Que tom deve ter?
+How long?|Wie lang?|Quelle longueur ?|長さは？|길이는?|कितना लंबा?|¿Qué extensión?|Qual o tamanho?
+Which job and company?|Welche Stelle und Firma?|Quel poste, quelle entreprise ?|職種と会社は？|어떤 직무와 회사인가요?|कौन-सी नौकरी और कंपनी?|¿Qué puesto y empresa?|Qual vaga e empresa?
+Your experience|Ihre Erfahrung|Votre expérience|あなたの経験|내 경력|आपका अनुभव|Su experiencia|Sua experiência
+Language and version|Sprache und Version|Langage et version|言語とバージョン|언어와 버전|भाषा और वर्शन|Lenguaje y versión|Linguagem e versão
+What goes in, what comes out?|Was geht hinein, was kommt heraus?|Quelles entrées, quel résultat ?|入力と出力は？|무엇을 넣고 무엇이 나오나요?|क्या डालना है, क्या निकलना है?|¿Qué entra y qué sale?|O que entra e o que sai?
+The exact error|Die genaue Fehlermeldung|L’erreur exacte|エラーの正確な内容|정확한 오류 내용|ठीक-ठीक गड़बड़ी|El error exacto|O erro exato
+Which style?|Welcher Stil?|Quel style ?|どんなスタイル？|어떤 스타일인가요?|कौन-सी शैली?|¿Qué estilo?|Qual estilo?
+Shape of the picture|Format des Bildes|Format de l’image|画像の縦横比|그림 비율|तस्वीर का आकार|Formato de la imagen|Formato da imagem
+Light and colours|Licht und Farben|Lumière et couleurs|光と色|빛과 색|रोशनी और रंग|Luz y colores|Luz e cores
+Where will it appear?|Wo erscheint es?|Où sera-t-il publié ?|どこに載せますか？|어디에 올리나요?|यह कहाँ दिखेगा?|¿Dónde aparecerá?|Onde vai aparecer?
+What should it achieve?|Was soll es erreichen?|Quel est le but ?|何を達成したいですか？|무엇을 이루고 싶나요?|इससे क्या हासिल होना चाहिए?|¿Qué debe lograr?|O que deve alcançar?
+Which columns or numbers?|Welche Spalten oder Zahlen?|Quelles colonnes, quels chiffres ?|どの列や数字ですか？|어떤 열이나 숫자인가요?|कौन-से कॉलम या आँकड़े?|¿Qué columnas o números?|Quais colunas ou números?
+By when, and how much time?|Bis wann, und wie viel Zeit?|Pour quand, et combien de temps ?|期限と使える時間は？|언제까지, 시간은 얼마나?|कब तक, और कितना समय?|¿Para cuándo y con cuánto tiempo?|Até quando e com quanto tempo?
+What budget?|Welches Budget?|Quel budget ?|予算は？|예산은?|बजट कितना है?|¿Qué presupuesto?|Qual orçamento?
+What do you know already?|Was wissen Sie schon?|Que savez-vous déjà ?|すでに知っていることは？|이미 아는 것은?|आप पहले से क्या जानते हैं?|¿Qué sabe ya?|O que você já sabe?
+Into which language?|In welche Sprache?|Vers quelle langue ?|何語に訳しますか？|어떤 언어로?|किस भाषा में?|¿A qué idioma?|Para qual idioma?
+The text|Der Text|Le texte|文章|글|लेख|El texto|O texto
+Which place and time?|Welcher Ort und Zeitraum?|Quel lieu, quelle période ?|どの地域と期間ですか？|어느 지역과 기간인가요?|कौन-सी जगह और समय?|¿Qué lugar y periodo?|Qual lugar e período?
+What do you offer?|Was bieten Sie an?|Que proposez-vous ?|何を提供しますか？|무엇을 제공하나요?|आप क्या देते हैं?|¿Qué ofrece?|O que você oferece?
+Your company in one line|Ihre Firma in einer Zeile|Votre entreprise en une ligne|会社を一行で|회사를 한 줄로|आपकी कंपनी एक पंक्ति में|Su empresa en una línea|Sua empresa em uma linha
+Which facts and numbers can it use?|Welche Fakten und Zahlen darf sie nutzen?|Quels faits et chiffres peut-elle utiliser ?|使ってよい事実と数字は？|써도 되는 사실과 숫자는?|वह कौन-से तथ्य और आँकड़े ले सकता है?|¿Qué datos y cifras puede usar?|Quais fatos e números pode usar?
+What must be in it?|Was muss darin stehen?|Que doit-il contenir ?|必ず入れることは？|꼭 들어가야 할 것은?|इसमें क्या होना ज़रूरी है?|¿Qué debe incluir?|O que precisa conter?
+Which country or state?|Welches Land oder Bundesland?|Quel pays ou quelle région ?|どの国や州ですか？|어느 나라나 주인가요?|कौन-सा देश या राज्य?|¿Qué país o estado?|Qual país ou estado?
+Who are the two sides?|Wer sind die beiden Seiten?|Quelles sont les deux parties ?|両当事者は誰ですか？|양쪽 당사자는 누구인가요?|दोनों पक्ष कौन हैं?|¿Quiénes son las dos partes?|Quem são as duas partes?
+An example you like|Ein Beispiel, das Ihnen gefällt|Un exemple qui vous plaît|気に入っている例|마음에 드는 예시|आपकी पसंद का एक उदाहरण|Un ejemplo que le guste|Um exemplo de que você gosta
+Business proposal|Angebot|Proposition commerciale|提案書|제안서|व्यापार प्रस्ताव|Propuesta comercial|Proposta comercial
+Business plan|Geschäftsplan|Plan d’affaires|事業計画|사업 계획서|व्यापार योजना|Plan de negocio|Plano de negócios
+Report|Bericht|Rapport|報告書|보고서|रिपोर्ट|Informe|Relatório
+Meeting or minutes|Besprechung oder Protokoll|Réunion ou compte rendu|会議・議事録|회의 또는 회의록|बैठक या उसका ब्योरा|Reunión o acta|Reunião ou ata
+Presentation|Präsentation|Présentation|プレゼン|발표 자료|प्रेज़ेंटेशन|Presentación|Apresentação
+Sales message|Verkaufsnachricht|Message commercial|営業メッセージ|영업 메시지|बिक्री संदेश|Mensaje de ventas|Mensagem de vendas
+Reply to a customer|Antwort an einen Kunden|Réponse à un client|お客様への返信|고객 답변|ग्राहक को जवाब|Respuesta a un cliente|Resposta a um cliente
+Market or competitors|Markt oder Wettbewerb|Marché ou concurrents|市場・競合|시장 또는 경쟁사|बाज़ार या प्रतियोगी|Mercado o competencia|Mercado ou concorrentes
+Budget or forecast|Budget oder Prognose|Budget ou prévision|予算・見通し|예산 또는 전망|बजट या पूर्वानुमान|Presupuesto o previsión|Orçamento ou previsão
+Agreement or policy|Vertrag oder Richtlinie|Contrat ou règlement|契約・規程|계약 또는 규정|समझौता या नीति|Acuerdo o política|Contrato ou política
+Work instruction|Arbeitsanweisung|Mode opératoire|手順書|업무 절차서|काम के निर्देश|Instrucción de trabajo|Instrução de trabalho
+Product requirements|Produktanforderungen|Exigences du produit|製品要件|제품 요구 사항|उत्पाद की ज़रूरतें|Requisitos del producto|Requisitos do produto
+Job advert|Stellenanzeige|Offre d’emploi|求人広告|채용 공고|नौकरी का विज्ञापन|Oferta de empleo|Anúncio de vaga
+Interview|Vorstellungsgespräch|Entretien|面接|면접|साक्षात्कार|Entrevista|Entrevista
+Feedback to a colleague|Rückmeldung an Mitarbeitende|Retour à un collègue|同僚へのフィードバック|동료 피드백|सहकर्मी को प्रतिक्रिया|Comentarios a un compañero|Feedback a um colega
+Business|Geschäftlich|Professionnel|ビジネス|비즈니스|व्यापार|Negocios|Negócios
+Writing|Texte|Rédaction|文章作成|글쓰기|लेखन|Textos|Textos
+Create and build|Gestalten und bauen|Créer et construire|作る|만들기|बनाना|Crear y construir|Criar e construir
+Learn and think|Lernen und Nachdenken|Apprendre et réfléchir|学ぶ・考える|배우기와 생각하기|सीखना और सोचना|Aprender y pensar|Aprender e pensar
+A role tells the AI which knowledge to use.|Eine Rolle sagt der KI, welches Wissen gefragt ist.|Un rôle indique à l’IA quelles connaissances utiliser.|役割を伝えると、AIは使うべき知識が分かります。|역할을 주면 AI가 어떤 지식을 쓸지 압니다.|भूमिका बताने से AI जानता है कि कौन-सा ज्ञान लगाना है।|Un papel indica a la IA qué conocimientos usar.|Um papel diz à IA que conhecimento usar.
+Your wish stands alone in one place, in your own words.|Ihr Wunsch steht für sich an einer Stelle, in Ihren Worten.|Votre demande figure à part, avec vos propres mots.|あなたの要望が、あなたの言葉のまま一か所に書かれています。|요청이 내 말 그대로 한곳에 따로 있습니다.|आपकी बात एक ही जगह, आपके अपने शब्दों में है।|Su petición está aparte, con sus propias palabras.|Seu pedido fica separado, nas suas próprias palavras.
+It works in the order a professional would.|Es geht in der Reihenfolge eines Profis vor.|Il suit l’ordre de travail d’un professionnel.|専門家と同じ順序で進めます。|전문가가 하는 순서대로 진행합니다.|यह पेशेवर के क्रम में काम करता है।|Sigue el orden de un profesional.|Segue a ordem de um profissional.
+Your pasted text is kept apart, so the AI does not take it for instructions.|Ihr eingefügter Text steht getrennt, damit die KI ihn nicht für Anweisungen hält.|Le texte collé est séparé, pour que l’IA ne le prenne pas pour des instructions.|貼り付けた文章は分けてあり、AIが指示と取り違えません。|붙여 넣은 글은 따로 두어 AI가 지시로 착각하지 않습니다.|चिपकाया गया लेख अलग रखा है, ताकि AI उसे निर्देश न समझे।|El texto pegado va aparte para que la IA no lo tome por instrucciones.|O texto colado fica separado, para a IA não o tomar por instruções.
+What was missing is now asked for or marked with [brackets].|Was fehlte, wird erfragt oder steht in [Klammern].|Ce qui manquait est demandé ou indiqué entre [crochets].|足りない点は質問されるか、[かっこ]で示されます。|빠진 내용은 물어보거나 [괄호]로 표시합니다.|जो कमी थी, वह पूछी जाएगी या [कोष्ठक] में है।|Lo que faltaba se pregunta o aparece entre [corchetes].|O que faltava é perguntado ou aparece entre [colchetes].
+It may not make up facts.|Sie darf nichts erfinden.|Elle ne doit rien inventer.|事実を作り上げることを禁じています。|사실을 지어내지 못하게 합니다.|वह तथ्य गढ़ नहीं सकता।|No puede inventar datos.|Não pode inventar fatos.
+It checks its own work before it answers.|Sie prüft ihre Arbeit, bevor sie antwortet.|Elle vérifie son travail avant de répondre.|答える前に自分で見直します。|답하기 전에 스스로 확인합니다.|जवाब देने से पहले वह अपना काम जाँचता है।|Revisa su trabajo antes de responder.|Confere o próprio trabalho antes de responder.
+Tags keep the parts apart, the way Claude likes it.|Tags trennen die Teile, so wie Claude es mag.|Des balises séparent les parties, comme Claude le préfère.|Claudeに合わせて、タグで部分を分けています。|Claude에 맞게 태그로 부분을 나눕니다.|Claude की पसंद के अनुसार टैग हिस्सों को अलग रखते हैं।|Las etiquetas separan las partes, como prefiere Claude.|As tags separam as partes, como o Claude prefere.
+Headings keep the parts apart, the way ChatGPT likes it.|Überschriften trennen die Teile, so wie ChatGPT es mag.|Des titres séparent les parties, comme ChatGPT le préfère.|ChatGPTに合わせて、見出しで部分を分けています。|ChatGPT에 맞게 제목으로 부분을 나눕니다.|ChatGPT की पसंद के अनुसार शीर्षक हिस्सों को अलग रखते हैं।|Los títulos separan las partes, como prefiere ChatGPT.|Os títulos separam as partes, como o ChatGPT prefere.
+The goal comes first, the way Gemini likes it.|Das Ziel steht vorn, so wie Gemini es mag.|L’objectif vient en premier, comme Gemini le préfère.|Geminiに合わせて、目的を最初に置いています。|Gemini에 맞게 목표를 먼저 둡니다.|Gemini की पसंद के अनुसार लक्ष्य सबसे पहले आता है।|El objetivo va primero, como prefiere Gemini.|O objetivo vem primeiro, como o Gemini prefere.
+Collect|Sammeln|Rassembler|集める|모으기|जानकारी जुटाना|Reunir|Reunir
+Draft|Entwerfen|Rédiger|下書き|초안|मसौदा|Redactar|Rascunho
+Criticise|Prüfen|Critiquer|見直す|비평|कमियाँ ढूँढना|Criticar|Criticar
+Finish|Fertigstellen|Finaliser|仕上げる|마무리|पूरा करना|Terminar|Finalizar
+Your text and your answers left these open: {0}.|Ihr Text und Ihre Antworten ließen offen: {0}.|Votre texte et vos réponses ne précisent pas : {0}.|文章と回答に書かれていない点: {0}。|글과 답변에 없던 내용: {0}.|आपके लेख और जवाबों में ये बातें नहीं थीं: {0}।|Su texto y sus respuestas no decían esto: {0}.|Seu texto e suas respostas não diziam isto: {0}.
+You already said everything a good prompt needs.|Sie haben schon alles gesagt, was ein guter Prompt braucht.|Vous avez déjà dit tout ce qu’il faut à un bon prompt.|良いプロンプトに必要なことはすべてそろっています。|좋은 프롬프트에 필요한 내용이 이미 다 있습니다.|अच्छे प्रॉम्प्ट के लिए ज़रूरी सब कुछ आप बता चुके हैं।|Ya ha dicho todo lo que necesita un buen prompt.|Você já disse tudo o que um bom prompt precisa.
+covered|abgedeckt|précisé|記入済み|포함됨|शामिल|cubierto|incluído
+Something else is still running. Wait until it is finished, then try again.|Es läuft noch etwas anderes. Warten Sie, bis es fertig ist, und versuchen Sie es dann erneut.|Une autre tâche est en cours. Attendez qu’elle soit terminée, puis réessayez.|別の処理が進行中です。終わってからもう一度お試しください。|다른 작업이 아직 진행 중입니다. 끝난 뒤 다시 시도하세요.|अभी कुछ और चल रहा है। उसके पूरा होने पर फिर कोशिश करें।|Hay otra tarea en marcha. Espere a que termine y vuelva a intentarlo.|Outra tarefa ainda está em andamento. Espere terminar e tente de novo.
+The list of updates did not load. Check your internet connection and try again.|Die Liste der Updates wurde nicht geladen. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.|La liste des mises à jour ne s’est pas chargée. Vérifiez la connexion à Internet et réessayez.|更新の一覧を読み込めませんでした。インターネット接続を確認して、もう一度お試しください。|업데이트 목록을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.|अपडेट की सूची नहीं खुली। इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।|La lista de actualizaciones no se cargó. Compruebe la conexión a Internet y vuelva a intentarlo.|A lista de atualizações não carregou. Verifique a conexão com a internet e tente de novo.
 Counting|Wird gezählt|Calcul en cours|計算中|계산 중|गिनती जारी|Contando|Contando
 More than {0}|Mehr als {0}|Plus de {0}|{0} 以上|{0} 이상|{0} से ज़्यादा|Más de {0}|Mais de {0}
 Some folders belong to Windows or to another person. What is in them is not counted.|Einige Ordner gehören Windows oder einer anderen Person. Ihr Inhalt wird nicht gezählt.|Certains dossiers appartiennent à Windows ou à une autre personne. Leur contenu n’est pas compté.|Windows や他の人のフォルダーは中身を数えていません。|Windows나 다른 사람의 폴더는 내용을 세지 않습니다.|कुछ फ़ोल्डर Windows या किसी और के हैं। उनकी सामग्री नहीं गिनी जाती।|Algunas carpetas son de Windows o de otra persona. Su contenido no se cuenta.|Algumas pastas são do Windows ou de outra pessoa. O conteúdo delas não é contado.

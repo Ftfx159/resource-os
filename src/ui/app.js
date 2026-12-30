@@ -112,8 +112,8 @@ const PAGES = {
     m.append(h('div', { class: 'sec' }, h('h2', {}, 'About this PC')), h('div', { class: 'list' },
       ...[['windows', 'Windows', `${p.windows} (${p.build})`], ['chip', 'Processor', `${p.cpu}, ${p.cores} threads`]].map(([ic, a, b]) => h('div', { class: 'row' }, icon(ic), h('div', { class: 't' }, h('h3', {}, a)), h('span', {}, b)))));
     const free = async () => { const safe = (await get('junk')).filter((g) => g.safe), all = await Promise.all(safe.map((g) => get('junkSize', g.id).catch(() => null))), b = all.reduce((a, x) => a + (x?.bytes || 0), 0); text.textContent = b > 1e6 ? `${all.some((x) => x && !x.complete) ? 'More than ' : ''}${size(b)} of old temporary files and error reports can be removed safely.` : 'There is almost nothing to clean up. Well kept.'; };
-    const [s] = await Promise.all([get('startup'), free()]), n = s.filter((x) => x.enabled).length;
-    on.textContent = count(n, 'program'); onNote.textContent = `${s.length - n} switched off`;
+    // Each part answers for itself, so one that Windows does not answer leaves the rest of the page as it is
+    await Promise.all([free().catch(() => { text.textContent = T('Windows did not answer. Try again in a moment.'); }), get('startup').then((s) => { const n = s.filter((x) => x.enabled).length; on.textContent = count(n, 'program'); onNote.textContent = `${s.length - n} switched off`; }, () => { on.textContent = T('Not known'); })]);
   }],
   debloat: ['Debloat Windows', async (m) => {
     const box = h('div', {}), btn = h('button', { class: 'btn', disabled: true, onclick: () => go() }, 'Looking');
@@ -243,8 +243,8 @@ const PAGES = {
   file: ['Check a file', async (m) => {
     const out = h('div', { role: 'status' }), drop = h('div', { class: 'drop' }, h('h2', {}, 'Drop a file here'), h('p', {}, 'Or choose one. It is only read on this PC, never opened or uploaded.'), h('button', { class: 'btn', onclick: async () => { const p = await window.ros.pickFile(); if (p) run(p); } }, 'Choose a file'));
     m.append(head('Check a file', 'See who really made a download before you open it, and let Microsoft Defender scan it.'), drop, out);
-    const run = async (p) => {
-      out.replaceChildren(loader('Checking the file')); const { done: r, error } = await window.ros.checkFile(p);
+    let nth = 0; const run = async (p) => {
+      const mine = ++nth; out.replaceChildren(loader('Checking the file')); const { done: r, error } = await window.ros.checkFile(p).catch(() => ({ error: 'It did not work. Please try again.' })); if (mine !== nth) return; // another file was chosen meanwhile
       if (error) return void out.replaceChildren(empty('This file was not checked', error));
       const cmp = h('input', { class: 'search', placeholder: 'Paste the official SHA-256', 'aria-label': 'Official SHA-256 to compare' }), ans = h('span', { class: 'off', role: 'status' });
       cmp.oninput = () => { const v = cmp.value.trim().toLowerCase(), ok = v === r.hash; ans.className = !v ? 'off' : ok ? 'on' : 'warnt'; ans.textContent = !v ? '' : ok ? 'Same: this is the official file' : /^[0-9a-f]{64}$/.test(v) ? 'Different: do not open it' : 'Not a full SHA-256 code'; };
@@ -380,7 +380,7 @@ const PAGES = {
     m.append(head('Large and duplicate files', 'In your Desktop, Documents, Downloads, Music, Pictures and Videos. What you choose goes to the Recycle Bin.', btn), out);
     const total = () => { const b = [...chosen.values()].reduce((a, n) => a + n, 0); btn.disabled = !chosen.size; btn.textContent = chosen.size ? `Move ${size(b)} to the bin` : 'Nothing chosen'; };
     const load = async (fresh) => {
-      chosen.clear(); total(); const j = job('Looking through your files'), off = window.ros.on('progress', (d) => { if (!d.steps) j.at(d.part, d.part == null ? 'Finding files of 1 MB or more. This can take a minute and a half.' : 'Comparing files of the same size', `${count(d.files, 'file')} found`); });
+      chosen.clear(); total(); const j = job('Looking through your files'), off = window.ros.on('progress', (d) => { if (d.finding) j.at(d.part, d.part == null ? 'Finding files of 1 MB or more. This can take a minute and a half.' : 'Comparing files of the same size', `${count(d.files, 'file')} found`); });
       out.replaceChildren(j); j.at(null, 'Finding files of 1 MB or more. This can take a minute and a half.');
       const r = await window.ros.findFiles(fresh).finally(off), boxes = [];
       const file = (f, group) => {
@@ -394,7 +394,7 @@ const PAGES = {
       const sift = () => { let n = 0; for (const e of big.children) { e.hidden = Boolean((kind && e.dataset.kind !== kind) || (aged && Date.now() - Number(e.dataset.time) < 365 * 86400000)); if (!e.hidden) n++; } none.hidden = n > 0; big.hidden = !n; };
       const chips = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Kind of file' }, [['', 'All'], ...Object.keys(KINDS2).filter((k) => kinds.includes(k)).map((k) => [k, k]), ...(kinds.includes('Other') ? [['Other', 'Other']] : [])].map(([id, t]) => h('button', { 'aria-pressed': String(id === ''), 'data-k': id, onclick: () => { kind = id; chips.querySelectorAll('[data-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === id))); sift(); } }, t)), h('button', { 'aria-pressed': 'false', onclick: (e) => { aged = !aged; e.currentTarget.setAttribute('aria-pressed', String(aged)); sift(); } }, 'Not changed for a year'));
       const waste = r.groups.reduce((a, g) => a + g[0].bytes * (g.length - 1), 0);
-      const extra = h('button', { class: 'btn alt', onclick: () => { r.groups.forEach((g) => g.slice(1).forEach((f) => { chosen.set(f.path, f.bytes); boxes.filter((b) => b.path === f.path).forEach((b) => { b.c.checked = true; }); })); total(); } }, 'Choose the newer copies');
+      const extra = h('button', { class: 'btn alt', onclick: () => { r.groups.forEach((g) => g.forEach((f, i) => { if (i) chosen.set(f.path, f.bytes); else chosen.delete(f.path); boxes.filter((b) => b.path === f.path).forEach((b) => { b.c.checked = i > 0; }); })); total(); /* the oldest one stays, also if it was chosen by hand */ } }, 'Choose the newer copies');
       out.replaceChildren(h('div', { class: 'bar2' }, h('p', { class: 'found' }, `${count(r.count, 'file')} of 1 MB or more checked.${r.complete ? '' : ' There were too many to finish in time, so this list is not complete.'}`), h('button', { class: 'btn alt', onclick: () => load(true) }, 'Search again')),
         h('div', { class: 'sec' }, h('h2', {}, r.groups.length ? `Exact copies: ${size(waste)} could be freed` : 'No exact copies'), r.groups.length > 0 && extra),
         r.groups.length ? h('div', { class: 'list dup' }, r.groups.map((g) => h('div', { class: 'grp' }, g.map((f) => file(f, g))))) : h('p', { class: 'found' }, 'No file of 1 MB or more is stored twice.'),

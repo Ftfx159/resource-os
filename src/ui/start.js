@@ -9,7 +9,7 @@ async function show(id) {
   document.querySelectorAll('#nav button').forEach((b) => (b.dataset.id === id ? (b.setAttribute('aria-current', 'page'), b.scrollIntoView({ block: 'nearest' })) : b.removeAttribute('aria-current')));
   slide();
   m.replaceChildren(page); m.scrollTop = 0;
-  try { await PAGES[id][1](page); page.dataset.ready = '1'; } catch { if (mine === turn) page.append(empty('This check did not work', 'Open the page again to retry. Nothing on this PC was changed.')); page.dataset.ready = 'error'; }
+  try { await PAGES[id][1](page); page.dataset.ready = '1'; } catch { page.querySelectorAll('.loader, .job:not(.done), .head button:disabled').forEach((e) => e.remove()); if (mine === turn) page.append(empty('This check did not work', 'Open the page again to retry. Nothing on this PC was changed.')); page.dataset.ready = 'error'; }
 }
 // The white marker slides from the old menu entry to the new one
 const mark = h('i', { class: 'mark', 'aria-hidden': 'true' });

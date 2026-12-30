@@ -6,7 +6,7 @@ const { createHash } = require('node:crypto');
 const WINGET = path.join(process.env.LOCALAPPDATA || '', 'Microsoft\\WindowsApps\\winget.exe');
 const ID = /^[A-Za-z0-9][\w.+-]{2,127}$/;
 
-const winget = (args, timeout) => new Promise((resolve) => execFile(WINGET, [...args, '--source', 'winget', '--disable-interactivity'], { windowsHide: true, timeout, maxBuffer: 8 * 1024 * 1024, encoding: 'utf8' }, (err, out) => resolve({ code: err ? err.code ?? 1 : 0, out: out || '' })));
+const winget = (args, timeout) => new Promise((resolve) => execFile(WINGET, [...args, '--source', 'winget', '--disable-interactivity'], { windowsHide: true, timeout, maxBuffer: 8 * 1024 * 1024, encoding: 'utf8' }, (err, out) => resolve({ code: err ? (typeof err.code === 'number' ? err.code >>> 0 : 1) : 0, out: out || '' })));
 
 // winget only prints a table. The columns start where the words of its first line start, whatever the language.
 // With `all`, programs without a newer version are kept too.
@@ -25,18 +25,21 @@ function parse(text, all = false) {
   return out;
 }
 
+// winget also ends with a number when there is simply nothing to update. Anything else without a list means that it could not look.
+const NONE = [0, 0x8a150014, 0x8a15002b], unread = (r, items) => !items.length && !NONE.includes(r.code);
 async function list() {
   try { fs.lstatSync(WINGET); } catch { return { missing: true, items: [] }; } // it is a special link that existsSync cannot follow
   if (!process.env.LOCALAPPDATA) return { missing: true, items: [] };
   const r = await winget(['upgrade'], 90000), items = parse(r.out);
-  return { missing: false, items: items.sort((a, b) => a.name.localeCompare(b.name)), failed: !items.length && r.code !== 0 && !/\w/.test(r.out) };
+  return { missing: false, items: items.sort((a, b) => a.name.localeCompare(b.name)), failed: unread(r, items) };
 }
 const run = (id) => { if (!ID.test(id)) throw new Error('That is not a program name.'); return winget(['upgrade', '--id', id, '--exact', '--silent', '--accept-package-agreements'], 900000); };
+const OFFLINE = 'The list of updates did not load. Check your internet connection and try again.';
 async function update(id) {
-  const a = (await list()).items.find((x) => x.id === id);
+  const now = await list(); if (now.failed) throw new Error(OFFLINE); const a = now.items.find((x) => x.id === id);
   if (!a) throw new Error('There is no update for that program any more.');
   const r = await run(a.id);
-  if ((await list()).items.some((x) => x.id === id && x.next === a.next)) throw new Error(r.code ? `${a.name} was not updated. Close it and try again, or update it from inside the program.` : `${a.name} says it was updated, but Windows still sees the old version. Restart the PC and look again.`);
+  const after = await list(); if (after.failed ? r.code : after.items.some((x) => x.id === id && x.next === a.next)) throw new Error(r.code ? `${a.name} was not updated. Close it and try again, or update it from inside the program.` : `${a.name} says it was updated, but Windows still sees the old version. Restart the PC and look again.`);
   return a;
 }
 
@@ -70,11 +73,11 @@ async function download(n, dir, report = () => {}, get = fetch) {
 async function installed() {
   try { fs.lstatSync(WINGET); } catch { return { missing: true, items: [] }; }
   const r = await winget(['list'], 90000), items = [...new Map(parse(r.out, true).filter((x) => !x.id.startsWith('ARP\\') && !x.id.startsWith('MSIX\\')).map((x) => [x.id, x])).values()];
-  return { items, failed: !items.length && r.code !== 0 };
+  return { items, failed: unread(r, items) };
 }
 async function install(id) {
   if (!ID.test(id)) throw new Error('That is not a program name.');
-  await winget(['install', '--id', id, '--exact', '--silent', '--accept-package-agreements'], 900000);
-  return (await installed()).items.some((x) => x.id === id);
+  const r = await winget(['install', '--id', id, '--exact', '--silent', '--accept-package-agreements'], 900000);
+  const now = await installed(); return now.failed ? r.code === 0 : now.items.some((x) => x.id === id);
 }
-module.exports = { run, ID, installed, install, parse, list, update, newer, self, official, download };
+module.exports = { unread, OFFLINE, run, ID, installed, install, parse, list, update, newer, self, official, download };

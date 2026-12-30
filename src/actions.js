@@ -267,9 +267,9 @@ module.exports = (timeline, hold = '') => ({
   },
   // Several updates, one after the other. Stop works between two programs, never in the middle of one.
   async updateAll(ids, { report = () => {}, stopped = () => false } = {}) {
-    const now = (await updates.list()).items, todo = now.filter((x) => Array.isArray(ids) && ids.includes(x.id)); if (!todo.length) throw new Error('Nothing was chosen.'); let n = 0; const tried = [];
-    for (const a of todo) { if (stopped()) break; report({ step: ++n, steps: todo.length, name: a.name, part: (n - 1) / todo.length }); await updates.run(a.id); tried.push(a); }
-    const after = await updates.list(), left = new Map(after.items.map((x) => [x.id, x.next])), done = after.failed ? [] : tried.filter((a) => left.get(a.id) !== a.next), failed = tried.filter((a) => !done.includes(a)); // what Windows sees now counts, not what the installer says
+    const seen = await updates.list(); if (seen.failed) throw new Error(updates.OFFLINE); const todo = seen.items.filter((x) => Array.isArray(ids) && ids.includes(x.id)); if (!todo.length) throw new Error('Nothing was chosen.'); let n = 0; const tried = [];
+    for (const a of todo) { if (stopped()) break; report({ step: ++n, steps: todo.length, name: a.name, part: (n - 1) / todo.length }); tried.push({ ...a, code: (await updates.run(a.id)).code }); }
+    const after = await updates.list(), left = new Map(after.items.map((x) => [x.id, x.next])), done = tried.filter((a) => (after.failed ? a.code === 0 : left.get(a.id) !== a.next)), failed = tried.filter((a) => !done.includes(a)); // what Windows sees now counts, not what the installer says
     if (done.length) await timeline.add({ kind: 'update', title: done.length === 1 ? `Updated ${done[0].name}` : `Updated ${done.length} programs: ${done.map((a) => a.name).join(', ')}`.slice(0, 300) });
     return { done: done.map((a) => a.name), failed: failed.map((a) => a.name), stopped: stopped() };
   },
