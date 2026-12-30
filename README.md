@@ -43,6 +43,10 @@
 | **Store** | 12 categories of free software from official sources. It also works offline, except Giveaways. |
 | **Undo timeline** | Every change is written down, and most can be put back with one click. |
 
+![Memory in use, live, and what was given back](docs/memory.png)
+
+![Details of the processor](docs/details.png)
+
 ![Cleaning with live progress](docs/cleaning.png)
 
 ![The Store with free software from official sources](docs/store.png)
