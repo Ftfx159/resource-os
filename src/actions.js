@@ -23,9 +23,9 @@ const b64 = (s) => Buffer.from(String(s), 'utf8').toString('base64');
 
 function changePc(...args) {
   return new Promise((resolve, reject) => {
-    try { checks.sound(); } catch (e) { return reject(e); }
+    try { checks.sound(); } catch (e) { return reject(e); } checks.forget();
     execFile(checks.POWERSHELL, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', checks.script('change-pc.ps1'), ...args],
-      { windowsHide: true, env: checks.cleanEnv(), timeout: ['repair', 'chkdsk'].includes(args[1]) ? 3 * 3600000 : args[1] === 'driver' ? 1800000 : 660000, encoding: 'utf8' }, (_err, out) => {
+      { windowsHide: true, env: checks.cleanEnv(), timeout: ['repair', 'chkdsk', 'component'].includes(args[1]) ? 3 * 3600000 : args[1] === 'driver' ? 1800000 : 660000, encoding: 'utf8' }, (_err, out) => {
         let r; try { r = JSON.parse(out.trim().split('\n').pop()); } catch { /* no answer */ }
         if (r?.ok) resolve(r); else reject(new Error(r?.error || 'Windows did not finish this change.'));
       });
@@ -136,7 +136,7 @@ module.exports = (timeline) => ({
     const x = Object.hasOwn(FIX, f?.kind || '') ? FIX[f.kind] : null; if (!x) throw new Error('Nothing was chosen.');
     const { code = 0 } = await changePc('-What', x.what, ...(f.id ? ['-Key64', b64(f.id)] : [])); if (WHY[code]) throw new Error(WHY[code]);
     await timeline.add({ kind: 'fix', title: x.title });
-    return { restart: code === 10 || code === 12, text: code === 11 ? 'Windows found damage and repaired it.' : code === 12 ? 'Windows found damage that it repairs during a restart. Restart the PC soon.' : code === 10 ? 'Done. Restart the PC to finish it.' : code ? `Windows answered with ${code}.` : x.text };
+    return { restart: code === 10 || code === 12, text: code === 15 ? 'Windows finished the check, but left no record of what it found.' : code === 11 ? 'Windows found damage and repaired it.' : code === 12 ? 'Windows found damage that it repairs during a restart. Restart the PC soon.' : code === 10 ? 'Done. Restart the PC to finish it.' : code ? `Windows answered with ${code}.` : x.text };
   },
   async driver(offers) {
     if (!offers?.length) throw new Error('Nothing was chosen.');
@@ -182,6 +182,33 @@ module.exports = (timeline) => ({
     const names = [...privacy.LIST, ...BUILTIN].filter((x) => Array.isArray(ids) && ids.includes(x.id)); if (!names.length) throw new Error('Nothing was chosen.');
     return timeline.add({ kind: 'keep', title: `Kept: ${names.map((x) => x.name).join(', ')}`, keep: names.map((x) => x.id) });
   },
+  // Asks a program to close, as its own X does, and looks whether it really did. It may still ask to save something.
+  async close(file, { list = () => checks.readPc('procs'), wait = 6000 } = {}) {
+    const p = (await list()).find((x) => x.path === file); if (!p) throw new Error('That program is no longer open.'); if (!p.open?.length) throw new Error('This program has no window to close.');
+    const { done } = await changePc('-What', 'close', '-Ids', [p.open].flat().join(',')); if (![done].flat().filter(Boolean).length) throw new Error('Windows did not allow this.');
+    let still = p; for (const end = Date.now() + wait; still && Date.now() < end;) { await new Promise((r) => setTimeout(r, 700)); still = (await list()).find((x) => x.path === file && x.open?.length); }
+    if (!still) await timeline.add({ kind: 'close', title: `Closed ${p.name}` }); return { name: p.name, bytes: p.now, closed: !still };
+  },
+  // Keeps one program away from the internet with a rule of Windows Firewall, and takes the rule away again
+  async block(file, on, name) {
+    const [w] = await checks.readPc('blocked'), has = [w?.paths].flat().filter(Boolean).some((p) => p.toLowerCase() === String(file).toLowerCase());
+    if (on && !w?.on) throw new Error('Windows Firewall is switched off, so a rule would do nothing. Switch it on first.'); if (has === Boolean(on)) throw new Error(NOTHING);
+    const { code } = await changePc('-What', on ? 'block' : 'unblock', '-Key64', b64(file)); if (code) throw new Error(WHY[code] || 'Windows did not allow this.');
+    return timeline.add({ kind: 'block', title: `${on ? 'Blocked the internet for' : 'Allowed the internet for'} ${name || path.basename(file)}`, ...(on ? { undo: { block: file } } : {}) });
+  },
+  // Several updates, one after the other. Stop works between two programs, never in the middle of one.
+  async updateAll(ids, { report = () => {}, stopped = () => false } = {}) {
+    const now = (await updates.list()).items, todo = now.filter((x) => Array.isArray(ids) && ids.includes(x.id)); if (!todo.length) throw new Error('Nothing was chosen.'); let n = 0; const tried = [];
+    for (const a of todo) { if (stopped()) break; report({ step: ++n, steps: todo.length, name: a.name, part: (n - 1) / todo.length }); await updates.run(a.id); tried.push(a); }
+    const after = await updates.list(), left = new Map(after.items.map((x) => [x.id, x.next])), done = after.failed ? [] : tried.filter((a) => left.get(a.id) !== a.next), failed = tried.filter((a) => !done.includes(a)); // what Windows sees now counts, not what the installer says
+    if (done.length) await timeline.add({ kind: 'update', title: done.length === 1 ? `Updated ${done[0].name}` : `Updated ${done.length} programs: ${done.map((a) => a.name).join(', ')}`.slice(0, 300) });
+    return { done: done.map((a) => a.name), failed: failed.map((a) => a.name), stopped: stopped() };
+  },
+  // Old Windows update files, with the free space before and after
+  async component() {
+    const before = (await checks.pc()).diskFree, { code } = await changePc('-What', 'component'); if (code && code !== 10) throw new Error(WHY[code] || 'Windows could not finish this. Restart the PC and try again.');
+    const after = (await checks.pc()).diskFree; await timeline.add({ kind: 'clean', title: 'Removed old Windows update files', files: 0, bytes: Math.max(0, after - before), left: 0, before, after }); return { before, after, restart: code === 10 };
+  },
   async update(id) { const a = await updates.update(id); return timeline.add({ kind: 'update', title: `Updated ${a.name}`, version: a.next }); },
   // Installs programs from an opened list, one after the other. Stop works between two programs, never in the middle of one.
   async install(list, ids, { report = () => {}, stopped = () => false } = {}) {
@@ -203,6 +230,7 @@ module.exports = (timeline) => ({
     if (e.undo.builtin) return (await appsBack([e.undo.builtin])) || timeline.undone(id);
     if (e.undo.debloat) { await setBack(e.undo.debloat.privacy); return (await appsBack(e.undo.debloat.apps, report)) || timeline.undone(id); }
     if (e.undo.privacy) { await setBack(e.undo.privacy); return timeline.undone(id); }
+    if (e.undo.block) { const { code } = await changePc('-What', 'unblock', '-Key64', b64(e.undo.block)); if (code && code !== 6) throw new Error(WHY[code] || 'Windows did not allow this.'); return timeline.undone(id); } // 6 = the rule is gone already
     const x = (await checks.startup()).find((s) => s.id === e.undo.startup);
     if (!x) throw new Error('That program is no longer in the startup list.');
     await changePc('-What', 'startup', '-Name64', b64(x.key), '-To', e.undo.on ? 'on' : 'off');

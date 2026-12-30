@@ -31,10 +31,11 @@ async function list() {
   const r = await winget(['upgrade'], 90000), items = parse(r.out);
   return { missing: false, items: items.sort((a, b) => a.name.localeCompare(b.name)), failed: !items.length && r.code !== 0 && !/\w/.test(r.out) };
 }
+const run = (id) => { if (!ID.test(id)) throw new Error('That is not a program name.'); return winget(['upgrade', '--id', id, '--exact', '--silent', '--accept-package-agreements'], 900000); };
 async function update(id) {
   const a = (await list()).items.find((x) => x.id === id);
   if (!a) throw new Error('There is no update for that program any more.');
-  const r = await winget(['upgrade', '--id', a.id, '--exact', '--silent', '--accept-package-agreements'], 900000);
+  const r = await run(a.id);
   if ((await list()).items.some((x) => x.id === id && x.next === a.next)) throw new Error(r.code ? `${a.name} was not updated. Close it and try again, or update it from inside the program.` : `${a.name} says it was updated, but Windows still sees the old version. Restart the PC and look again.`);
   return a;
 }
@@ -76,4 +77,4 @@ async function install(id) {
   await winget(['install', '--id', id, '--exact', '--silent', '--accept-package-agreements'], 900000);
   return (await installed()).items.some((x) => x.id === id);
 }
-module.exports = { ID, installed, install, parse, list, update, newer, self, official, download };
+module.exports = { run, ID, installed, install, parse, list, update, newer, self, official, download };

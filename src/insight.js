@@ -15,7 +15,14 @@ function online(rows) {
     .sort((a, b) => ['bad', 'look', 'unknown', 'good'].indexOf(a.state) - ['bad', 'look', 'unknown', 'good'].indexOf(b.state) || b.count - a.count);
 }
 
-// Microsoft's published minimum for Windows 11. The processor list changes, so it is linked and never guessed.
+// Whole families that Microsoft lists. Anything less clear answers false, and then the person is sent to the list itself.
+function supported(cpu) {
+  const c = String(cpu).replace(/\((?:R|TM)\)|[®™]/gi, ' ').replace(/\s+/g, ' '); if (/\bCore Ultra [3579]\b/i.test(c) || /\bIntel Core [3579] (?:processor )?[123]\d\d[A-Z]*\b/i.test(c) || /\bRyzen AI\b/i.test(c) || /\bSnapdragon (?:X\b|8cx|7c)/i.test(c)) return true;
+  const i = /\bi[3579][- ](\d{4,5})(?!\d)/i.exec(c); if (i) { const n = i[1]; return n.length === 5 ? Number(n.slice(0, 2)) >= 10 : /^1[0-4]/.test(n) || n[0] === '8' || n[0] === '9'; } // 8th generation from 2017 and later
+  const r = /\bRyzen (?:Threadripper )?(?:[3579] )?(?:PRO )?(\d{4})(?!\d)/i.exec(c); return Boolean(r && Number(r[1]) >= 3000);
+}
+
+// Microsoft's published minimum for Windows 11. Clear processor families are told, the rest is linked and never guessed.
 function fits({ pc, ready }) {
   const out = [], add = (state, title, text, link) => out.push({ state, title, text, link }), gb = (b) => `${Math.round(b / 1e9)} GB`, ram = Math.round(pc.memTotal / 1024 ** 3);
   add(ready.tpm === 2 ? 'good' : 'look', 'Security chip (TPM 2.0)', ready.tpm === 2 ? 'Found, and Windows can use it.' : ready.tpm ? 'This PC has the older TPM 1.2. Windows 11 needs 2.0.' : 'Not found. Many PCs have one that is only switched off. Look for “TPM”, “PTT” or “fTPM” in the PC’s startup (BIOS) settings.');
@@ -23,12 +30,12 @@ function fits({ pc, ready }) {
   add(ram >= 4 ? 'good' : 'look', 'Memory', `${ram} GB. Windows 11 needs 4 GB${ram >= 4 && ram < 8 ? ', and runs better with 8 GB' : ''}.`);
   add(pc.diskTotal >= 63e9 ? 'good' : 'look', 'Drive', `${pc.drive} is ${gb(pc.diskTotal)}. Windows 11 needs 64 GB.`);
   add(pc.cores >= 2 && ready.mhz >= 1000 ? 'good' : 'look', 'Processor speed', `${pc.cores} threads${ready.mhz ? `, ${(ready.mhz / 1000).toFixed(1)} GHz` : ''}. Windows 11 needs 2 cores and 1 GHz.`);
-  add('unknown', 'Processor model', `${pc.cpu}. Microsoft also has a list of processors it supports. Look yours up there.`, 'cpus');
+  const chip = supported(pc.cpu); if (chip) add('good', 'Processor model', `${pc.cpu}. It is of a kind that Microsoft supports.`); else add('unknown', 'Processor model', `${pc.cpu}. Microsoft also has a list of processors it supports. Look yours up there.`, 'cpus');
   const now = /Windows 11/i.test(pc.windows) || (!/server/i.test(pc.windows) && Number(pc.build.split('.')[2]) >= 22000), no = out.filter((x) => x.state === 'look').length;
   return { now, no, title: now ? 'This PC already runs Windows 11' : no ? `${no} thing${no === 1 ? '' : 's'} in the way` : 'Everything this app can check fits', list: out };
 }
 module.exports = {
-  users, online, fits, pretty,
+  users, online, fits, pretty, supported,
   access: async () => users(await checks.readPc('access')),
   network: async () => online(await checks.readPc('network')),
   win11: async () => { const [pc, [ready]] = await Promise.all([checks.pc(), checks.readPc('ready')]); return fits({ pc, ready }); },

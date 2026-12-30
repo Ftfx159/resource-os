@@ -1,6 +1,6 @@
 # The only script that changes something on the PC. Each run does one thing the user asked for. Prints JSON.
 param(
-  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold','flushdns','driver','restartdevice','enabledevice','chkdsk','repair')][string]$What,
+  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold','flushdns','driver','restartdevice','enabledevice','chkdsk','repair','component','block','unblock','close')][string]$What,
   [string]$Name64, [ValidateSet('on','off')][string]$To, [string]$Key64, [ValidatePattern('^[A-Za-z0-9.]+_[a-z0-9]{13}$')][string]$Family,
   [ValidatePattern('^[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*(;[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*)*$')][string]$Set,   # adid=0;start=0,x where x = not set
   [ValidatePattern('^\d{1,9}-\d{15,20}(,\d{1,9}-\d{15,20})*$')][string]$Ids,   # process number and the moment it started
@@ -37,20 +37,33 @@ $work = @{
     # The other numbers can also mean "could not look", so Windows is asked whether the drive waits for a repair
     Import-Module "$PSHOME\Modules\CimCmdlets"; $v = $null; try { $v = Get-CimInstance -Namespace root/Microsoft/Windows/Storage -ClassName MSFT_Volume -ErrorAction Stop | Where-Object DriveLetter -eq $env:SystemDrive[0] } catch { $v = $null }
     if ($v.HealthStatus -in 2, 3) { 12 } else { 8 } }
+  # Old copies that Windows keeps after an update. Windows' own tool decides what it no longer needs.
+  component = { & "$env:SystemRoot\System32\Dism.exe" /Online /Cleanup-Image /StartComponentCleanup /Quiet /NoRestart | Out-Null; switch ($LASTEXITCODE) { 0 { 0 } 3010 { 10 } default { 8 } } }
+  # One rule of Windows Firewall for one program. It never touches a part of Windows or a rule of someone else.
+  block = { & $wall $true }
+  unblock = { & $wall $false }
   # Windows checks its own files. If it cannot repair them, it fetches fresh ones from Windows Update and checks again.
   # What sfc did is read from Windows' own record, because its exit number does not say it.
   repair = {
     $sfc = {
-      $from = (Get-Date).AddSeconds(-2); & "$env:SystemRoot\System32\sfc.exe" /scannow | Out-Null; $seen = $false; $fixed = $false; $left = $false
-      foreach ($log in @(Get-ChildItem "$env:SystemRoot\Logs\CBS" -Filter '*.log' | Where-Object { $_.LastWriteTime -ge $from })) {
+      $from = (Get-Date).AddSeconds(-2); & "$env:SystemRoot\System32\sfc.exe" /scannow | Out-Null; $end = $LASTEXITCODE; $seen = $false; $fixed = $false; $left = $false
+      foreach ($log in @(Get-ChildItem "$env:SystemRoot\Logs\CBS" -Filter '*.log' | Where-Object { $_.Name -eq 'CBS.log' -or $_.LastWriteTime -ge $from })) { # Windows keeps CBS.log open, so its shown time can be old
         $f = [IO.File]::Open($log.FullName, 'Open', 'Read', 'ReadWrite, Delete'); $t = New-Object IO.StreamReader $f
-        try { while ($null -ne ($l = $t.ReadLine())) { if ($l.Contains('[SR]') -and $l.Length -gt 19 -and $l.Substring(0, 19) -ge $from.ToString('yyyy-MM-dd HH:mm:ss')) { $seen = $true; if ($l.Contains('Cannot repair member file')) { $left = $true } elseif ($l -match 'Repair(ing corrupted|ed) file') { $fixed = $true } } } } finally { $t.Dispose() }
+        try { while ($null -ne ($l = $t.ReadLine())) { if ($l.Contains('[SR]') -and $l.Length -gt 19 -and $l.Substring(0, 19) -ge $from.ToString('yyyy-MM-dd HH:mm:ss')) { $seen = $true; if ($l.Contains('Cannot repair member file')) { $left = $true } elseif ($l -match 'Repair(ing|ed) (corrupted )?file|Repairing [1-9]\d* component') { $fixed = $true } } } } finally { $t.Dispose() }
       }
-      if (-not $seen) { 8 } elseif ($left) { 13 } elseif ($fixed) { 11 } else { 0 }
+      if (-not $seen) { if ($end -eq 0) { 15 } else { 8 } } elseif ($left) { 13 } elseif ($fixed) { 11 } else { 0 }
     }
     $n = @(& $sfc)[-1]; if ($n -ne 13) { return $n }
     & "$env:SystemRoot\System32\Dism.exe" /Online /Cleanup-Image /RestoreHealth /Quiet /NoRestart | Out-Null; $n = @(& $sfc)[-1]; if ($n -eq 0) { 11 } else { $n }
   }
+}
+$wall = {
+  param($shut)
+  $p = From64 $Key64; if ($p -notmatch '^[A-Za-z]:\\[^"|<>*?\r\n]+\.exe$' -or $p -like "$env:SystemRoot\*") { return 6 }; if ($shut -and -not (Test-Path -LiteralPath $p -PathType Leaf)) { return 6 }
+  $h = [Security.Cryptography.SHA256]::Create(); $n = 'Resource OS block ' + (-join ($h.ComputeHash([Text.Encoding]::UTF8.GetBytes($p.ToLowerInvariant()))[0..7] | ForEach-Object { $_.ToString('x2') })); $netsh = "$env:SystemRoot\System32\netsh.exe"
+  & $netsh advfirewall firewall delete rule "name=$n" | Out-Null; if (-not $shut) { if ($LASTEXITCODE -eq 0) { return 0 } else { return 6 } }
+  foreach ($d in 'out', 'in') { & $netsh advfirewall firewall add rule "name=$n" "dir=$d" action=block "program=$p" enable=yes profile=any | Out-Null; if ($LASTEXITCODE -ne 0) { & $netsh advfirewall firewall delete rule "name=$n" | Out-Null; return 8 } }
+  0
 }
 $device = {
   param($how)
@@ -128,6 +141,12 @@ try {
       # Only programs of this person, only if it is still the same program, and never a part of Windows
       $me = (Get-Process -Id $PID).SessionId; $done = @()
       foreach ($one in $Ids -split ',') { $id, $t = $one -split '-'; $p = Get-Process -Id $id -ErrorAction SilentlyContinue; if ($p -and $p.SessionId -eq $me -and "$($p.StartTime.Ticks)" -eq $t -and $p.Path -and $p.Path -notlike "$env:SystemRoot\*" -and $p.Id -ne $PID -and [Ros]::Hold($p.Id, $To -eq 'on')) { $done += $one } }
+      $more.done = $done
+    }
+    'close' {
+      # Asks a program to close, the same as its own X. It can still ask to save, and nothing is forced.
+      $me = (Get-Process -Id $PID).SessionId; $done = @()
+      foreach ($one in $Ids -split ',') { $id, $t = $one -split '-'; $p = Get-Process -Id $id -ErrorAction SilentlyContinue; if ($p -and $p.SessionId -eq $me -and "$($p.StartTime.Ticks)" -eq $t -and $p.Path -and $p.Path -notlike "$env:SystemRoot\*" -and $p.CloseMainWindow()) { $done += $one } }
       $more.done = $done
     }
     'emptybin' { Clear-RecycleBin -Force -Confirm:$false -ErrorAction SilentlyContinue }

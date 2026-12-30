@@ -33,7 +33,7 @@ app.whenReady().then(async () => {
   await step('Windows checks the drive', async () => { assert.match(await fix('chkdsk', 900), /found no damage|repaired it|during a restart/); });
   await step('a damaged Windows file is really repaired', async () => {
     const f = `${process.env.SystemRoot}\\System32\\winver.exe`, sum = () => createHash('sha256').update(fs.readFileSync(f)).digest('hex'), was = sum();
-    ps(`takeown.exe /f '${f}' | Out-Null; icacls.exe '${f}' /grant 'Administrators:F' | Out-Null; Remove-Item '${f}' -Force; Set-Content '${f}' 'damaged'`); assert.notEqual(sum(), was); const t = await fix('repair', 1500); assert.equal(sum(), was, 'the file is not whole again'); assert.match(t, /found damage and repaired it/);
+    ps(`takeown.exe /f '${f}' | Out-Null; icacls.exe '${f}' /grant 'Administrators:F' | Out-Null; Remove-Item '${f}' -Force; Set-Content '${f}' 'damaged'`); assert.notEqual(sum(), was); const t = await fix('repair', 1500); assert.equal(sum(), was, 'the file is not whole again'); console.log('      from Windows’ own record:', ps(`Get-ChildItem "$env:SystemRoot\\Logs\\CBS" | % { $_.Name + ' ' + $_.Length + ' ' + $_.LastWriteTime }; Select-String -Path "$env:SystemRoot\\Logs\\CBS\\*.log" -Pattern '\\[SR\\].*(Repair|repair)' | Select-Object -Last 6 | % { $_.Line }`)); assert.match(t, /found damage and repaired it/);
   });
   await step('every fix is in the timeline', async () => { await js(`delete once.timeline;0`); await go('time'); const t = await text(); for (const x of ['Cleared the saved website addresses', 'Switched a device on', 'Checked the file system', 'Checked the files of Windows']) assert.ok(t.includes(x), x); await shot('timeline-fixes'); });
   console.log(bad ? `${bad} FAILED` : 'ALL OK'); app.exit(bad ? 1 : 0);

@@ -16,6 +16,7 @@
     "e2e": "electron tools/e2e.js",
     "e2e:more": "electron tools/e2e-more.js",
     "e2e:fix": "electron tools/e2e-fix.js",
+    "e2e:deep": "electron tools/e2e-deep.js",
     "predist": "node tools/hashes.js",
     "dist": "electron-builder --win nsis --publish never"
   },
