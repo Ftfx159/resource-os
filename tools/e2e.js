@@ -7,8 +7,10 @@ app.setPath('userData', fs.mkdtempSync(path.join(process.env.LOCALAPPDATA, 'ros-
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ps = (c) => execFileSync('powershell.exe', ['-NoProfile', '-Command', `$PSModuleAutoLoadingPreference='None'; 'Microsoft.PowerShell.Management','Microsoft.PowerShell.Utility','Appx' | % { Import-Module "$PSHOME\\Modules\\$_" }; ` + c], { encoding: 'utf8' }).trim();
 const CV = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion', old = new Date(Date.now() - 3 * 86400000), T = path.join(process.env.LOCALAPPDATA, 'Temp', 'ros-e2e-files');
 setTimeout(() => { console.log('TIMED OUT'); app.exit(2); }, 760000);
-fs.mkdirSync(T, { recursive: true }); fs.writeFileSync(path.join(T, 'old.tmp'), Buffer.alloc(3e6)); fs.utimesSync(path.join(T, 'old.tmp'), old, old); fs.writeFileSync(path.join(T, 'new.tmp'), 'keep me');
-const many = (n) => { for (let i = 0; i < n; i++) { const f = path.join(T, `many-${i}.tmp`); fs.writeFileSync(f, Buffer.alloc(2000)); fs.utimesSync(f, old, old); } }, manyLeft = () => fs.readdirSync(T).filter((f) => f.startsWith('many-')).length; many(6000);
+fs.mkdirSync(T, { recursive: true }); fs.writeFileSync(path.join(T, 'old.tmp'), Buffer.alloc(3e6)); fs.utimesSync(path.join(T, 'old.tmp'), old, old); 
+// a folder in use: one new file, and one unpacked today that carries an old date
+const T2 = path.join(process.env.LOCALAPPDATA, 'Temp', 'ros-e2e-project'); fs.mkdirSync(T2, { recursive: true }); fs.writeFileSync(path.join(T2, 'new.tmp'), 'keep me'); fs.writeFileSync(path.join(T2, 'unpacked.js'), 'keep me too'); fs.utimesSync(path.join(T2, 'unpacked.js'), old, old);
+const many = (n) => { for (let i = 0; i < n; i++) { const f = path.join(T, `many-${i}.tmp`); fs.writeFileSync(f, Buffer.alloc(2000)); fs.utimesSync(f, old, old); } ps(`$t=(Get-Date).AddDays(-3); foreach ($i in @(Get-Item -LiteralPath '${T}') + @(Get-ChildItem -LiteralPath '${T}' -Recurse -Force)) { if ($i.PSIsContainer -or $i.LastWriteTime -lt $t.AddDays(1)) { $i.CreationTime=$t } }`); }, manyLeft = () => fs.readdirSync(T).filter((f) => f.startsWith('many-')).length; many(6000);
 // a pretend newer version: our own small file, served in place of the website and GitHub
 const electron = require('electron'), pretend = Buffer.alloc(3e6, 9), PV = '9.9.9', PURL = `https://github.com/Ftfx159/resource-os/releases/download/v${PV}/Resource-OS-Setup-${PV}.exe`, realFetch = global.fetch; let sha = '0'.repeat(64), offer = true, opened = null, quit = 0;
 global.fetch = async (u, o) => (String(u).endsWith('/windows-app') && offer ? Response.json({ version: PV, url: PURL, sha256: sha }) : u === PURL ? new Response(new ReadableStream({ async start(c) { for (let i = 0; i < 30; i++) { c.enqueue(new Uint8Array(pretend.subarray(i * 1e5, (i + 1) * 1e5))); await new Promise((r) => setTimeout(r, 60)); } c.close(); } }), { headers: { 'content-length': String(pretend.length) } }) : realFetch(u, o));
@@ -33,7 +35,7 @@ app.whenReady().then(async () => {
       await until(`document.querySelector('.job') && window.seen.some(d=>d.part>.25)`, 'progress', 400); await shot('clean-progress');
       await until(`document.querySelector('.job.done')`, 'result', 400); await wait(900); await shot('clean-result'); assert.match(await js(`document.querySelector('.job').textContent`), /removed/);
       const p = await js(`window.seen.map(d=>d.part)`); console.log('      live steps:', p.length, 'last', p.at(-1)); assert.ok(p.length > 3); assert.ok(p.every((x, i) => x <= 1 && (!i || x >= p[i - 1]))); assert.equal(manyLeft(), 0);
-      assert.ok(!fs.existsSync(path.join(T, 'old.tmp'))); assert.ok(fs.existsSync(path.join(T, 'new.tmp')));
+      assert.ok(!fs.existsSync(path.join(T, 'old.tmp'))); for (const f of ['new.tmp', 'unpacked.js']) assert.ok(fs.existsSync(path.join(T2, f)), f);
     });
     await step('cleaning can be stopped, and says so', async () => {
       many(6000); await js(`for(const k in once) if(k.startsWith('junk')) delete once[k];0`); await go('clean'); await until(`!document.querySelector('.head .btn').disabled && ![...document.querySelectorAll('.n')].some(n=>n.textContent==='Checking')`, 'sizes');
