@@ -35,7 +35,7 @@ function Find-Dead {
         $pic = (([string]$k.GetValue('DisplayIcon')) -replace ',-?\d+$', '').Trim('" '); if ($pic -and -not [Ros]::Gone($pic)) { continue }
         New-Entry 'uninstall' $title $exe "$side\$base\Uninstall\$n" $null
       } }
-      $a = $hive.OpenSubKey("$base\App Paths")
+      $a = if ($w -eq 'Software') { $hive.OpenSubKey("$base\App Paths") }   # Windows shows the same entries again below WOW6432Node
       if ($a) { foreach ($n in $a.GetSubKeyNames()) { $k = $a.OpenSubKey($n); if (-not $k) { continue }; $p = ([string]$k.GetValue('')).Trim('" '); if ($p -match '\.exe$' -and [Ros]::Gone($p)) { New-Entry 'apppath' $n $p "$side\$base\App Paths\$n" $null } } }
       $r = $hive.OpenSubKey("$base\Run")
       if ($r) { foreach ($n in $r.GetValueNames()) { if (-not $n) { continue }; $exe = Get-Exe ([string]$r.GetValue($n)); if ($exe -and [Ros]::Gone($exe)) { New-Entry 'run' $n $exe "$side\$base\Run" $n } } }
@@ -101,7 +101,7 @@ function Find-Traces($j) {
         if ($p -in $NOTMINE) { continue }; if ($p -eq $name) { New-Entry 'software' $n '' "$side\$w\$n" $null }
         elseif ($by -and $p -eq $by) { $m = $top.OpenSubKey($n); if ($m) { foreach ($c in $m.GetSubKeyNames()) { if ((Get-Plain $c) -eq $name) { New-Entry 'software' "$n\$c" '' "$side\$w\$n\$c" $null } } } } } }
       if (-not $homes.Count) { continue }
-      $b = "$w\Microsoft\Windows\CurrentVersion"; $a = $hive.OpenSubKey("$b\App Paths")
+      $b = "$w\Microsoft\Windows\CurrentVersion"; $a = if ($w -eq 'Software') { $hive.OpenSubKey("$b\App Paths") }   # the same entries appear again below WOW6432Node
       if ($a) { foreach ($n in $a.GetSubKeyNames()) { $k = $a.OpenSubKey($n); if ($k) { $p = & $in $k.GetValue(''); if ($p) { New-Entry 'apppath' $n $p "$side\$b\App Paths\$n" $null } } } }
       foreach ($r in 'Run', 'RunOnce') { $k = $hive.OpenSubKey("$b\$r"); if ($k) { foreach ($n in $k.GetValueNames()) { $p = & $in $k.GetValue($n); if ($n -and $p) { New-Entry 'run' $n $p "$side\$b\$r" $n } } } }
     }
