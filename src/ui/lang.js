@@ -20,7 +20,7 @@ Large files|Große Dateien|Gros fichiers|大きいファイル|큰 파일|बड
 Large and duplicate files|Große und doppelte Dateien|Gros fichiers et doublons|大きい・重複ファイル|큰 파일과 중복 파일|बड़ी और दोहरी फ़ाइलें|Archivos grandes y duplicados|Arquivos grandes e duplicados
 Update apps|Apps aktualisieren|Mettre à jour|アプリを更新|앱 업데이트|ऐप अपडेट करें|Actualizar programas|Atualizar apps
 Startup|Autostart|Démarrage|スタートアップ|시작 프로그램|स्टार्टअप|Arranque|Inicialização
-Installed apps|Installierte Apps|Applis installées|インストール済みアプリ|설치된 앱|इंस्टॉल किए ऐप|Programas instalados|Apps instalados
+Installed apps|Installierte Apps|Applis installées|アプリ一覧|설치된 앱|इंस्टॉल किए ऐप|Programas instalados|Apps instalados
 Windows apps|Windows-Apps|Applis Windows|Windows のアプリ|Windows 앱|Windows ऐप|Apps de Windows|Apps do Windows
 Disk space|Speicherplatz|Espace disque|ディスク容量|디스크 공간|डिस्क की जगह|Espacio en disco|Espaço em disco
 Stay safe|Sicherheit|Sécurité|安全|안전|सुरक्षा|Seguridad|Segurança

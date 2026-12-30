@@ -33,7 +33,10 @@ $work = @{
   restartdevice = { & $device '/restart-device' }
   enabledevice = { & $device '/enable-device' }
   # Looks at the file system while Windows runs, and repairs what can be repaired without a restart
-  chkdsk = { & "$env:SystemRoot\System32\chkdsk.exe" $env:SystemDrive /scan | Out-Null; switch ($LASTEXITCODE) { 0 { 0 } 1 { 11 } default { 12 } } }
+  chkdsk = { & "$env:SystemRoot\System32\chkdsk.exe" $env:SystemDrive /scan | Out-Null; $n = $LASTEXITCODE; if ($n -eq 0) { return 0 }; if ($n -eq 1) { return 11 }
+    # The other numbers can also mean "could not look", so Windows is asked whether the drive waits for a repair
+    Import-Module "$PSHOME\Modules\CimCmdlets"; $v = $null; try { $v = Get-CimInstance -Namespace root/Microsoft/Windows/Storage -ClassName MSFT_Volume -ErrorAction Stop | Where-Object DriveLetter -eq $env:SystemDrive[0] } catch { $v = $null }
+    if ($v.HealthStatus -in 2, 3) { 12 } else { 8 } }
   # Windows checks its own files. If it cannot repair them, it fetches fresh ones from Windows Update and checks again.
   # What sfc did is read from Windows' own record, because its exit number does not say it.
   repair = {
