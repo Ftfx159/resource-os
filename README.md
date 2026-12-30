@@ -27,11 +27,16 @@
 | **Small widget** | Processor, memory and free space in a small window on the desktop. |
 | **Live view** | Moving graphs of the processor, memory, drive and internet, with the busiest programs live. |
 | **Clean up** | Removes old temporary files, error reports, browser and app caches, and old Windows update files. You choose what goes and see live progress. It can clean the safe groups once a week by itself. |
+| **Deep clean** | Removes what Windows itself keeps and no longer needs: old update downloads, crash recordings and old logs. It can also switch the hibernation file off and on again. |
+| **Browsers** | For Chrome, Edge, Brave, Vivaldi and Firefox: clears stored pages, history or cookies, shows which add-ons can read every website and which were put there by another program, and removes the ones you do not want. In all but Firefox it also stops websites that send pop-up messages. Passwords and bookmarks are never touched. |
+| **Registry cleaner** | Finds entries that point to a program or file that is really gone. Every entry is copied first, and Undo brings it back. |
+| **Optimize drives** | Defragments hard drives, normally or deeply, with live progress and Stop. SSDs only get TRIM, because defragmenting would wear them out. |
 | **Large and duplicate files** | Finds files over 100 MB and exact copies, by kind and age. What you choose goes to the Recycle Bin, and one copy always stays. |
 | **Disk space** | Shows what fills your drives, folder by folder. |
 | **Update apps** | Finds newer versions of your installed programs through winget, Windows' own updater, and updates one or all you tick. |
 | **Installed apps** | Shows which apps you have not opened for months, if Windows keeps notes about that. Uninstalls programs, then shows folders they left behind. |
 | **Startup** | Shows what opens with Windows, how much memory and processor time each one takes, and which entries point to nothing. Switches them off without removing them. |
+| **Restore points** | Shows Windows' restore points, makes a new one, and deletes older ones. The newest always stays. |
 | **Ads and privacy** | Switches off suggestions, ads and tracking in Windows. |
 | **Check a file** | Shows who signed a download, warns when it was changed or pretends to be a photo or document, and has Microsoft Defender scan it. |
 | **What changed** | Lists programs, startup entries and background tasks added since last time. |
@@ -69,12 +74,14 @@ The result must be the same as the SHA-256 on the release page. The file is buil
 Windows 10 and Windows 11, 64-bit. It also runs on Windows 11 for ARM. Windows 7, 8 and 8.1 are not supported: the engine the app is built on no longer gets security fixes there. On those PCs, use the [store in your browser](https://ftfxtechsolutions.com/resource-os).
 
 ## What it never does
-- No registry cleaner and no scary messages to make you act.
+- No scary messages to make you act, and no promise that a clean registry makes a PC faster. It does not.
 - It never switches off Windows security or updates.
 - No files, names or details of your PC are sent, and nothing is tracked. The app gets its lists from our website, Store pictures from the sites that own them (such as Flathub and Apple), and updates from GitHub, winget and Windows Update. The internet speed test runs only when you start it and uses Cloudflare's public servers, which see your internet address like any website.
 - No other programs come with the installer.
 
 ## What it cannot do
+- Restore points need Windows 10 or 11. Windows Server does not offer them. Deleted restore points, deep-cleaned files and cleaned browser data cannot be brought back.
+- If your browser syncs with your account, it may bring a removed add-on back by itself. Then remove it in the browser too.
 - Temperatures are shown only when a part tells Windows by itself, such as many NVMe drives and NVIDIA graphics. The app installs no driver of its own to read more.
 - Freed memory fills up again as you work. That is how Windows stays fast. If memory is always nearly full, closing large programs or adding memory helps most.
 - There is no "defrag RAM". Memory has no order to repair, so the app offers what Windows can really do: keep one copy of equal pages.
