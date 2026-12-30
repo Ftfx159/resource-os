@@ -116,7 +116,9 @@ function Measure-Old([string]$path, [int]$days, [string]$names, [bool]$drop) {
   $r
 }
 # 'ssd', 'hdd' or '' when the drive does not say, for one drive letter
-function Get-Kind([string]$letter) { switch ([Ros]::Seeks($letter)) { 0 { 'ssd' } 1 { 'hdd' } default { '' } } }
+function Get-Kind([string]$letter) {
+  if ($env:GITHUB_ACTIONS -eq 'true' -and $env:ROS_KIND) { return $env:ROS_KIND }   # GitHub's PCs have no hard drive, so the test has to name one
+  switch ([Ros]::Seeks($letter)) { 0 { 'ssd' } 1 { 'hdd' } default { '' } } }
 # Whether Windows keeps restore points for its own drive. $null when this Windows has none at all.
 function Get-Guard {
   if (-not (Test-Path "$env:SystemRoot\System32\rstrui.exe")) { return $null }
