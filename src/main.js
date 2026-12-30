@@ -10,6 +10,7 @@ const actions = require('./actions')(timeline);
 const { checkup, report } = require('./checkup');
 const changes = require('./changes')(app.getPath('userData'));
 const { check } = require('./filecheck');
+const insight = require('./insight'), move = require('./move');
 const privacy = require('./privacy'), updates = require('./updates'), files = require('./files');
 let found = null; // the last file search; only files from it can be shown or moved
 // A copy started from the source code can look but not change, unless a test says so
@@ -26,12 +27,12 @@ const bar = (d) => { if (Date.now() - spoke > 80) { spoke = Date.now(); tell('pr
 handle('junkSize', async (id) => (sizes[id] = await checks.junkSize(id)));
 handle('stop', () => { stop = true; });
 for (const n of ['pc', 'junk', 'startup', 'apps', 'builtin', 'space', 'spaceSize']) handle(n, (...a) => checks[n](...a));
-for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'undo']) handle('do:' + n, async (...a) => {
+for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'undo']) handle('do:' + n, async (...a) => {
   if (!CAN_CHANGE) return { error: 'This is a test copy, so nothing on this PC was changed.' };
   try {
     stop = false; spoke = 0; let moved = 0;
     const bin = async (p) => { await shell.trashItem(p); bar({ files: ++moved, part: moved / a[0].length }); };
-    const done = await (n === 'trash' ? actions.trash(found, a[0], bin) : n === 'clean' ? actions.clean(a[0], { sizes, report: bar, stopped: () => stop }) : actions[n](...a));
+    const done = await (n === 'install' ? actions.install(kit, a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'trash' ? actions.trash(found, a[0], bin) : n === 'clean' ? actions.clean(a[0], { sizes, report: bar, stopped: () => stop }) : actions[n](...a));
     if (n === 'trash' && found) { const gone = new Set(done.gone); found = { ...found, big: found.big.filter((f) => !gone.has(f.path)), groups: found.groups.map((g) => g.filter((f) => !gone.has(f.path))).filter((g) => g.length > 1) }; }
     if (done?.store) await shell.openExternal('ms-windows-store://pdp/?ProductId=' + done.store);
     return { done };
@@ -39,6 +40,26 @@ for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'u
 });
 handle('privacy', () => privacy.list(checks.readPc));
 handle('updates', () => updates.list());
+for (const n of ['access', 'network', 'win11']) handle(n, () => insight[n]());
+// The list of programs for a new PC: only names from a file the person opened can be installed
+let kit = null;
+const mine = async () => { const r = await updates.installed(); return { ...r, items: r.items.map(({ id, name }) => ({ id, name })) }; };
+handle('programs', mine);
+handle('saveKit', async (ids) => {
+  const have = new Set((await updates.installed()).items.map((x) => x.id)), list = (Array.isArray(ids) ? ids : []).filter((id) => have.has(id)); if (!list.length) return null;
+  const r = await dialog.showSaveDialog(BrowserWindow.getAllWindows()[0], { title: 'Save the list of programs', defaultPath: path.join(app.getPath('documents'), `My programs ${new Date().toISOString().slice(0, 10)}.json`), filters: [{ name: 'Program list', extensions: ['json'] }] });
+  if (r.canceled || !r.filePath) return null;
+  await fs.writeFile(r.filePath, move.pack(list)); return { file: r.filePath, count: list.length };
+});
+handle('openKit', async () => {
+  const r = await dialog.showOpenDialog(BrowserWindow.getAllWindows()[0], { title: 'Open a list of programs', defaultPath: app.getPath('documents'), properties: ['openFile', 'dontAddToRecent'], filters: [{ name: 'Program list', extensions: ['json'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  try {
+    if ((await fs.stat(r.filePaths[0])).size > 1e6) throw new Error('This is not a program list made by Resource OS or winget.');
+    const ids = move.unpack(await fs.readFile(r.filePaths[0], 'utf8')), now = await updates.installed(), have = new Map(now.items.map((x) => [x.id, x.name])); kit = ids;
+    return { missing: now.missing, items: ids.map((id) => ({ ...move.name(id), ...(have.has(id) ? { name: have.get(id), here: true } : {}) })) };
+  } catch (e) { return { error: e.code ? 'This file could not be read.' : e.message }; }
+});
 // A newer Resource OS: Windows shows a notification once for each version, and the person decides.
 const VERSION = require('../package.json').version;
 let news = null, notice = null;
@@ -64,12 +85,12 @@ handle('getNew', async () => {
     setTimeout(() => app.quit(), 1500); return { done: true };
   } catch (e) { return { error: e.message }; }
 });
-const LINKS = { page: 'https://ftfxtechsolutions.com/operating-system/windows', code: 'https://github.com/Ftfx159/resource-os', problem: 'https://github.com/Ftfx159/resource-os/issues/new/choose' };
+const LINKS = { page: 'https://ftfxtechsolutions.com/resource-os/windows', cpus: 'https://learn.microsoft.com/windows-hardware/design/minimum/windows-processor-requirements', code: 'https://github.com/Ftfx159/resource-os', problem: 'https://github.com/Ftfx159/resource-os/issues/new/choose' };
 handle('link', (k) => { if (Object.hasOwn(LINKS, k)) return shell.openExternal(LINKS[k]); });
 handle('findFiles', async (again) => (found = (!again && found) || await files.scan(['desktop', 'documents', 'downloads', 'music', 'pictures', 'videos'].map((n) => app.getPath(n)), { report: bar })));
 handle('showFile', (p) => { if (found && [...found.big, ...found.groups.flat()].some((f) => f.path === p)) shell.showItemInFolder(p); });
 handle('timeline', () => timeline.list());
-handle('settings', (page) => { if (page === 'startupapps') return shell.openExternal('ms-settings:' + page); });
+handle('settings', (page) => { if (['startupapps', 'privacy-webcam', 'privacy-microphone', 'privacy-location'].includes(page)) return shell.openExternal('ms-settings:' + page); });
 handle('store', (cat) => store.load(app.getPath('userData'), cat));
 handle('categories', () => store.CATEGORIES);
 let lastCheckup = null;

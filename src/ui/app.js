@@ -10,6 +10,7 @@ function h(tag, props = {}, ...kids) {
   e.append(...kids.flat().filter((k) => k != null && k !== false)); return e;
 }
 const ICON = {
+  camera: 'M3 7h12v10H3zM15 11l6-3v8l-6-3', online: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18', move: 'M3 5h11v8H3zM6 17h5M17 9h4v11h-8v-3M8.500 13v4', fit: 'M12 3l7 3v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6zM9 12l2 2 4-4', search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16 16l5 5',
   home: 'M3 11l9-8 9 8M5 10v10h14V10', store: 'M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3', clean: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   start: 'M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0', apps: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', windows: 'M4 5h16v14H4zM4 9h16M9 13l6 3M15 13l-6 3', checkup: 'M3 12h4l3-7 4 14 3-7h4', changes: 'M4 8h13l-4-4M20 16H7l4 4', file: 'M6 3h8l4 4v14H6zM14 3v4h4M9 14l2 2 4-4', privacy: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z', updates: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5', files: 'M8 3h12v13H8zM4 8v13h12', space: 'M12 3a9 9 0 1 0 9 9h-9zM16 3.6A9 9 0 0 1 20.4 8H16z', time: 'M4 12a8 8 0 1 1 2.5 5.8M4 12V7M4 12h5M12 8v4l3 2', tick: 'M5 12.5l4.5 4.5L19 7.5', about: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 11v5M12 8v.01', memory: 'M4 7h16v10H4zM8 17v3M12 17v3M16 17v3M8 11h8', chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
 };
@@ -73,7 +74,8 @@ const PAGES = {
     const go = (id, ic, t, d) => h('button', { class: 'tile', onclick: () => show(id) }, icon(ic), h('span', {}, h('b', {}, t), h('small', {}, d)));
     m.append(h('div', { class: 'sec' }, h('h2', {}, 'What would you like to do?')), h('div', { class: 'tiles' },
       go('checkup', 'checkup', 'Why is this PC slow?', 'A plain answer, with what to do.'), go('updates', 'updates', 'Update your programs', 'Newer, safer versions in one place.'), go('file', 'file', 'Check a download', 'See who made it before you open it.'),
-      go('files', 'files', 'Find large files', 'And exact copies you can let go.'), go('startup', 'start', 'Start faster', 'Choose what opens by itself.'), go('store', 'store', 'Find free software', '12 categories, official sources.')));
+      go('files', 'files', 'Find large files', 'And exact copies you can let go.'), go('startup', 'start', 'Start faster', 'Choose what opens by itself.'), go('store', 'store', 'Find free software', '12 categories, official sources.'),
+      go('access', 'camera', 'Who used the camera?', 'And the microphone and location.'), go('network', 'online', 'Who is on the internet?', 'Programs connected right now.'), go('move', 'move', 'Move to a new PC', 'Take your list of programs along.')));
     m.append(h('div', { class: 'sec' }, h('h2', {}, 'About this PC')), h('div', { class: 'list' },
       ...[['windows', 'Windows', `${p.windows} (${p.build})`], ['chip', 'Processor', `${p.cpu}, ${p.cores} threads`]].map(([ic, a, b]) => h('div', { class: 'row' }, icon(ic), h('div', { class: 't' }, h('h3', {}, a)), h('span', {}, b)))));
     const free = async () => { const safe = (await get('junk')).filter((g) => g.safe), all = await Promise.all(safe.map((g) => get('junkSize', g.id).catch(() => null))), b = all.reduce((a, x) => a + (x?.bytes || 0), 0); text.textContent = b > 1e6 ? `${all.some((x) => x && !x.complete) ? 'More than ' : ''}${size(b)} of old temporary files and error reports can be removed safely.` : 'There is almost nothing to clean up. Well kept.'; };
@@ -155,6 +157,54 @@ const PAGES = {
     drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
     drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) run(window.ros.pathOf(f)); };
     if (fileToCheck) { const p = fileToCheck; fileToCheck = null; await run(p); }
+  }],
+  access: ['Camera and mic', async (m) => {
+    m.append(head('Camera, microphone and location', 'Which apps used them, and when. Windows keeps only the last time for each app.', h('button', { class: 'btn alt', onclick: () => show('access') }, 'Look again')));
+    const all = await window.ros.access(), SET = { Camera: 'privacy-webcam', Microphone: 'privacy-microphone', Location: 'privacy-location' };
+    for (const w of ['Camera', 'Microphone', 'Location']) {
+      const list = all.filter((x) => x.what === w), live = list.filter((x) => x.live).length;
+      m.append(h('div', { class: 'sec' }, h('h2', {}, live ? `${w}: in use now` : w), h('button', { class: 'btn alt', 'aria-label': `${w}: choose which apps may use it, in Windows Settings`, onclick: () => window.ros.settings(SET[w]) }, 'Choose who may')),
+        list.length ? h('div', { class: 'list' }, list.map((x) => h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, x.name), h('p', { title: x.path }, x.path || 'App from the Microsoft Store or Windows')), h('div', { class: 'n' }, h('span', { class: x.live ? 'warnt' : '' }, x.live ? 'In use now' : new Date(x.when).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })), h('small', {}, x.live ? `since ${new Date(x.when).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : x.minutes ? `for ${count(x.minutes, 'minute')}` : 'for less than a minute')), x.path && h('button', { class: 'btn alt', 'aria-label': `Check the file of ${x.name}`, onclick: () => { fileToCheck = x.path; show('file'); } }, 'Check file')))) : h('p', { class: 'found' }, 'Windows has no note of any app using it.'));
+    }
+  }],
+  network: ['Internet use', async (m) => {
+    const wait = loader('Looking at open connections'); m.append(head('Internet use', 'Programs with an open connection right now. Being here is normal; look for names you do not know.', h('button', { class: 'btn alt', onclick: () => show('network') }, 'Look again')), wait);
+    const list = await window.ros.network(); wait.remove(); const odd = list.filter((x) => x.state === 'look' || x.state === 'bad').length;
+    const say2 = (x) => ({ good: `Signed by ${x.by}`, look: 'Maker not confirmed', bad: 'Changed after it was signed', unknown: 'Protected, maker not shown' })[x.state];
+    m.append(h('div', { class: 'sec' }, h('h2', {}, list.length ? `${count(list.length, 'program')} connected${odd ? `, ${odd} without a confirmed maker` : ''}` : 'Nothing is connected')), list.length ? h('div', { class: 'list' }, list.map((x) => h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, x.name), h('p', { title: `${x.path}\n${x.to.join(', ')}` }, x.path || 'Windows does not show where this program is')), h('div', { class: 'n' }, h('span', { class: { good: 'on', look: 'warnt', bad: 'warnt' }[x.state] || 'off' }, say2(x)), h('small', { title: x.to.join(', ') }, count(x.count, 'connection'))), x.path && h('button', { class: 'btn alt', 'aria-label': `Check the file of ${x.name}`, onclick: () => { fileToCheck = x.path; show('file'); } }, 'Check file')))) : empty('No open connections', 'No program is talking to another computer at this moment.'),
+      h('p', { class: 'net', style: 'padding:14px 0' }, 'Many good free programs are not signed, so “not confirmed” is not a sign of harm by itself.'));
+  }],
+  win11: ['Windows 11 check', async (m) => {
+    const wait = loader('Checking this PC'); m.append(head('Windows 11 check', 'Microsoft’s minimum for Windows 11, compared with this PC. Checking changes nothing.'), wait);
+    const r = await window.ros.win11(), word = { look: 'Not enough', good: 'Fits', unknown: 'Look it up' }; wait.remove();
+    m.append(h('div', { class: 'verdict ' + (r.now || !r.no ? 'good' : 'care') }, h('h2', {}, r.title), h('p', {}, r.now ? 'The list below shows how it compares with the minimum.' : r.no ? 'Microsoft does not support Windows 11 on this PC as it is now. Windows 10 stopped getting free security updates in October 2025.' : 'Look up your processor model too. If it is on the list, Windows Update can offer Windows 11 for free.')),
+      h('div', { class: 'list' }, r.list.map((f) => h('div', { class: 'row wrap' }, h('span', { class: 'state ' + f.state }, word[f.state]), h('div', { class: 't' }, h('h3', {}, f.title), h('p', {}, f.text)), f.link && h('button', { class: 'btn alt', 'aria-label': 'Open Microsoft’s list of processors', onclick: () => window.ros.link(f.link) }, 'Open the list')))));
+  }],
+  move: ['Move to a new PC', async (m) => {
+    const box = h('div', {}), openBtn = h('button', { class: 'btn', onclick: () => openList() }, 'Open a list');
+    m.append(head('Move to a new PC', 'Save the names of your programs here, then install them again on the other PC. Files, settings and passwords are not included.', openBtn), box);
+    const chooser = (list, verb, text, run) => {
+      const pick = new Map(), btn = h('button', { class: 'btn', onclick: () => run(chosen()) }, ''), chosen = () => [...pick].filter(([, c]) => c.checked).map(([id]) => id), total = () => { const n = chosen().length; btn.disabled = !n; btn.textContent = n ? `${verb} ${count(n, 'program')}` : 'Nothing chosen'; };
+      const rows = list.map((x) => { const c = h('input', { type: 'checkbox', checked: !x.here, disabled: x.here, onchange: total }); if (!x.here) pick.set(x.id, c); return h('label', { class: 'row' }, c, h('div', { class: 't' }, h('h3', {}, x.name), h('p', {}, x.id)), x.here && h('span', { class: 'on' }, 'Already here')); }); total();
+      return [h('div', { class: 'bar2' }, h('p', { class: 'found' }, text), btn), h('div', { class: 'list' }, rows)];
+    };
+    const mine = async () => {
+      box.replaceChildren(loader('Looking at your programs. This can take a minute.')); const r = await get('programs');
+      if (r.missing || r.failed) { delete once.programs; return void box.replaceChildren(empty(r.missing ? 'Windows’ updater is not on this PC' : 'The list did not load', r.missing ? 'Install “App Installer” from the Microsoft Store, then open this page again.' : 'Check your internet connection and open this page again.')); }
+      if (!r.items.length) return void box.replaceChildren(empty('No programs to take along', 'None of the programs on this PC can be installed again by Windows’ own updater, winget.'));
+      box.replaceChildren(...chooser(r.items, 'Save', `${count(r.items.length, 'program')} on this PC can be installed again by Windows’ own updater, winget. Others need their own website.`, async (ids) => { const s = await window.ros.saveKit(ids); if (s) say('List saved', `${count(s.count, 'program')} in ${s.file}. Copy this file to the new PC, open Resource OS there and select Open a list.`); }));
+    };
+    const openList = async () => {
+      const r = await window.ros.openKit(); if (!r) return; if (r.error) return void say('This list was not opened', r.error); if (r.missing) return void say('Windows’ updater is not on this PC', 'Install “App Installer” from the Microsoft Store, then try again.');
+      const left = r.items.filter((x) => !x.here).length;
+      box.replaceChildren(...chooser(r.items, 'Install', `${count(r.items.length, 'program')} in this list, ${left} not on this PC yet.`, async (ids) => {
+        if (!(await say(`Install ${count(ids.length, 'program')}?`, 'Each one comes from its maker through winget, Windows’ own updater. By installing you accept their licence terms. Windows may ask for permission.', 'Install'))) return;
+        const j = job('Installing your programs', () => window.ros.stop()), off = window.ros.on('progress', (d) => { if (d.steps) j.at(d.part, d.name, `Program ${d.step} of ${d.steps}`); }); openBtn.hidden = true; box.replaceChildren(j); j.at(0, 'Getting ready', '');
+        const d = await act(openBtn, 'Installing', () => window.ros.install(ids), ['programs', 'apps', 'updates', 'pc', 'timeline']); off(); if (!d) return void again('move');
+        j.done(`${count(d.done.length, 'program')} installed`, `${d.stopped ? 'You stopped it early. ' : ''}${d.failed.length ? `Not installed: ${d.failed.join(', ')}. Try these from their own websites.` : 'Everything you chose is ready to use.'}`, h('button', { class: 'btn', onclick: () => show('home') }, 'Back to Home'));
+      }));
+    };
+    await mine();
   }],
   clean: ['Clean up', async (m) => {
     const btn = h('button', { class: 'btn', disabled: true, onclick: () => cleanNow() }, 'Checking');
@@ -279,22 +329,37 @@ const PAGES = {
     draw(a.news);
     m.append(h('div', { class: 'sec', style: 'margin-top:32px' }, h('h2', {}, 'Good to know')), h('div', { class: 'list' },
       h('div', { class: 'row wrap' }, h('div', { class: 't' }, h('h3', {}, 'Your privacy'), h('p', {}, 'No files, names or details of your PC are sent, and nothing is tracked. The app gets its lists from our website, Store pictures from the sites that own them, and updates from GitHub and Windows’ own updater.'))),
-      link('Source code', 'See exactly how the app works, on GitHub.', 'code', 'Open'), link('Report a problem', 'Tell us what went wrong or what you would like.', 'problem', 'Open'), link('Website', 'ftfxtechsolutions.com/operating-system', 'page', 'Open')));
+      link('Source code', 'See exactly how the app works, on GitHub.', 'code', 'Open'), link('Report a problem', 'Tell us what went wrong or what you would like.', 'problem', 'Open'), link('Website', 'ftfxtechsolutions.com/resource-os', 'page', 'Open')));
   }],
 };
-const NAV = [['', ['home', 'store']], ['Check', ['checkup', 'changes', 'file']], ['Tidy up', ['clean', 'files', 'updates', 'startup', 'privacy', 'apps', 'windows', 'space']], ['More', ['time', 'about']]];
-const NAVICON = { checkup: 'checkup', changes: 'changes', file: 'file', home: 'home', store: 'store', clean: 'clean', startup: 'start', apps: 'apps', windows: 'windows', space: 'space', time: 'time', files: 'files', updates: 'updates', privacy: 'privacy', about: 'about' };
+const NAV = [['', ['home', 'store']], ['Check', ['checkup', 'changes', 'file', 'access', 'network']], ['Tidy up', ['clean', 'files', 'updates', 'startup', 'privacy', 'apps', 'windows', 'space']], ['More', ['move', 'win11', 'time', 'about']]];
+const NAVICON = { access: 'camera', network: 'online', move: 'move', win11: 'fit', checkup: 'checkup', changes: 'changes', file: 'file', home: 'home', store: 'store', clean: 'clean', startup: 'start', apps: 'apps', windows: 'windows', space: 'space', time: 'time', files: 'files', updates: 'updates', privacy: 'privacy', about: 'about' };
 let turn = 0, here = '', storeCat = 'software', fileToCheck = null;
 // After a change: show the page afresh, but only if the person is still on it
 const again = (id) => { if (here === id) show(id); };
 async function show(id) {
   here = id; const mine = ++turn, m = $('#main'), page = h('div', { 'data-page': id });
-  document.querySelectorAll('#nav button').forEach((b) => (b.dataset.id === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  document.querySelectorAll('#nav button').forEach((b) => (b.dataset.id === id ? (b.setAttribute('aria-current', 'page'), b.scrollIntoView({ block: 'nearest' })) : b.removeAttribute('aria-current')));
   m.replaceChildren(page); m.scrollTop = 0;
   try { await PAGES[id][1](page); page.dataset.ready = '1'; } catch { if (mine === turn) page.append(empty('This check did not work', 'Open the page again to retry. Nothing on this PC was changed.')); page.dataset.ready = 'error'; }
 }
 $('#nav').append(...NAV.flatMap(([title, ids]) => [title && h('p', { class: 'navt' }, title), ...ids.map((id) => h('button', { 'data-id': id, onclick: () => show(id) }, icon(NAVICON[id]), PAGES[id][0]))]).filter(Boolean));
 show('home');
+// Find a tool: Ctrl+K from anywhere, then type what you want in your own words
+const WORDS = { home: 'start overview', store: 'download free software apps games', checkup: 'slow health test antivirus battery report', changes: 'new programs malware added removed', file: 'virus signature sha256 download genuine safe', access: 'camera microphone webcam location privacy spy', network: 'internet connections online wifi data', clean: 'temporary junk cache recycle bin free space', files: 'duplicates big large copies', updates: 'upgrade newer version winget', startup: 'boot faster autostart sign in', privacy: 'ads tracking telemetry suggestions', apps: 'uninstall remove program', windows: 'bloatware built-in remove', space: 'disk folder size full', move: 'backup transfer reinstall list new computer', win11: 'windows 11 upgrade tpm secure boot', time: 'undo history restore put back', about: 'version help update website github' };
+const J = $('#jump'), JQ = $('#jump-q'), JL = $('#jump-l'); let at = 0, hits = [];
+function jumpDraw() {
+  const q = JQ.value.trim().toLowerCase().split(/\s+/).filter(Boolean), score = (id) => { const n = PAGES[id][0].toLowerCase(), t = n + ' ' + WORDS[id]; return q.every((w) => t.includes(w)) ? (n.startsWith(q[0] || '') ? 0 : n.includes(q[0] || '') ? 1 : 2) : 9; };
+  hits = NAV.flatMap(([, ids]) => ids).filter((id) => score(id) < 9).sort((a, b) => score(a) - score(b)); at = Math.min(at, Math.max(0, hits.length - 1));
+  JL.replaceChildren(...(hits.length ? hits.map((id, i) => h('div', { id: 'jump-' + id, role: 'option', 'aria-selected': String(i === at), class: 'opt', onclick: () => jumpTo(id) }, icon(NAVICON[id]), PAGES[id][0])) : [h('p', { class: 'found', role: 'status' }, 'No tool matches that. Try another word.')]));
+  if (hits.length) { JQ.setAttribute('aria-activedescendant', 'jump-' + hits[at]); JL.children[at].scrollIntoView({ block: 'nearest' }); } else JQ.removeAttribute('aria-activedescendant');
+}
+const jumpTo = (id) => { J.close(); if (id) show(id); }, jump = () => { if (document.querySelector('dialog[open]')) return; JQ.value = ''; at = 0; J.showModal(); jumpDraw(); JQ.focus(); };
+JQ.oninput = () => { at = 0; jumpDraw(); };
+JQ.onkeydown = (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d && hits.length) { e.preventDefault(); at = (at + d + hits.length) % hits.length; jumpDraw(); } else if (e.key === 'Enter') { e.preventDefault(); if (hits.length) jumpTo(hits[at]); } };
+J.onclick = (e) => { if (e.target === J) J.close(); };
+$('#find').prepend(icon('search')); $('#find').onclick = jump;
+addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); jump(); } });
 // A newer version: a button stays in the menu, and Windows shows a notification once
 const fresh = (v) => { document.querySelector('.side .new')?.remove(); if (v) $('#net').before(h('button', { class: 'new', onclick: () => show('about') }, icon('updates'), `Update to ${v}`)); };
 window.ros.on('newVersion', fresh); window.ros.on('goto', (id) => { if (id === 'about') show(id); });

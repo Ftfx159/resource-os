@@ -1,11 +1,11 @@
 # Reads startup programs, installed programs and the Recycle Bin size. Changes nothing. Prints JSON.
-param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy')][string]$What, [string]$Path64)
+param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy','access','network','ready')][string]$What, [string]$Path64)
 # Load what is needed by its exact place. Letting PowerShell search for it took over 20 seconds on some PCs.
 $PSModuleAutoLoadingPreference = 'None'
 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Utility' | ForEach-Object { Import-Module "$PSHOME\Modules\$_" }
 if ($What -like '*builtin') { Import-Module "$PSHOME\Modules\Appx" }
-if ($What -in 'health','background') { Import-Module "$PSHOME\Modules\CimCmdlets" }
-if ($What -eq 'file') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security" }
+if ($What -in 'health','background','ready') { Import-Module "$PSHOME\Modules\CimCmdlets" }
+if ($What -in 'file','network') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security" }
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
@@ -92,6 +92,39 @@ $out = switch ($What) {
     $z = @(Get-Content -LiteralPath $p -Stream Zone.Identifier)
     $u = @($z | Where-Object { $_ -match '^(HostUrl|ReferrerUrl)=https?:' } | ForEach-Object { $_ -replace '^\w+=', '' })[0]
     [pscustomobject]@{ sign = [string]$g.Status; signer = if ($g.SignerCertificate) { $g.SignerCertificate.GetNameInfo('SimpleName', $false) } else { '' }; web = [bool]($z -match '^ZoneId=[34]'); from = [string]$u }
+  }
+  'access' {
+    # The same notes Windows Settings shows: when each app last used the camera, microphone or location. A stop time of 0 means it is still in use.
+    foreach ($c in 'webcam','microphone','location') {
+      $b = "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\$c"
+      foreach ($k in @(Get-ChildItem -LiteralPath $b) + @(Get-ChildItem -LiteralPath "$b\NonPackaged")) {
+        if (-not $k -or $k.PSChildName -eq 'NonPackaged') { continue }
+        $s = [long]$k.GetValue('LastUsedTimeStart'); if ($s -le 0) { continue }; $e = [long]$k.GetValue('LastUsedTimeStop')
+        $desk = $k.PSParentPath -like '*\NonPackaged'; $p = if ($desk) { $k.PSChildName -replace '#', '\' } else { '' }
+        $d = if ($p -and (Test-Path -LiteralPath $p)) { [string](Get-Item -LiteralPath $p).VersionInfo.FileDescription } else { '' }
+        [pscustomobject]@{ what = $c; app = $k.PSChildName; path = $p; name = $d.Trim(); start = [DateTimeOffset]::FromFileTime($s).ToUnixTimeMilliseconds(); stop = if ($e -gt 0) { [DateTimeOffset]::FromFileTime($e).ToUnixTimeMilliseconds() } else { 0 } }
+      }
+    }
+  }
+  'network' {
+    # Programs with an open connection to another computer. Nothing is looked up or sent.
+    $use = @{}
+    foreach ($l in (& "$env:SystemRoot\System32\netstat.exe" -ano -p TCP) + (& "$env:SystemRoot\System32\netstat.exe" -ano -p TCPv6)) {
+      $f = ([string]$l).Trim() -split '\s+'; if ($f.Count -ne 5 -or $f[0] -ne 'TCP') { continue }
+      $to = $f[2] -replace ':\d+$', '' -replace '[\[\]]', '' -replace '%.*$', ''; if ($to -in '0.0.0.0','::','::1','*' -or $to -like '127.*' -or $f[4] -eq '0') { continue }
+      $id = [int]$f[4]; if (-not $use.ContainsKey($id)) { $use[$id] = @() }; $use[$id] += $to
+    }
+    foreach ($g in ($use.Keys | ForEach-Object { $p = Get-Process -Id $_; if ($p) { [pscustomobject]@{ id = $_; proc = $p; path = [string]$p.Path; key = if ($p.Path) { $p.Path } else { $p.Name } } } } | Group-Object key)) {
+      $x = $g.Group[0]; $d = [string]$x.proc.Description; $to = @($g.Group | ForEach-Object { $use[$_.id] })
+      $a = if ($x.path) { Get-AuthenticodeSignature -LiteralPath $x.path } else { $null }
+      [pscustomobject]@{ name = if ($d.Trim()) { $d.Trim() } else { $x.proc.Name }; path = $x.path; count = $to.Count; to = @($to | Select-Object -Unique | Select-Object -First 4); sign = if ($a) { [string]$a.Status } else { '' }; signer = if ($a -and $a.SignerCertificate) { $a.SignerCertificate.GetNameInfo('SimpleName', $false) } else { '' } }
+    }
+  }
+  'ready' {
+    # MSFT0101 is the hardware name of every TPM 2.0 chip, PNP0C31 of the older 1.2
+    $ids = @(Get-CimInstance Win32_PnPEntity -Filter "DeviceID LIKE '%MSFT0101%' OR DeviceID LIKE '%PNP0C31%'" | ForEach-Object { [string]$_.DeviceID })
+    $s = Get-Item 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State'; $on = if ($s) { $s.GetValue('UEFISecureBootEnabled') } else { $null }
+    [pscustomobject]@{ tpm = if ($ids -match 'MSFT0101') { 2 } elseif ($ids) { 1 } else { 0 }; uefi = ($env:firmware_type -eq 'UEFI') -or ($null -ne $on); secure = $on -eq 1; mhz = [int](@(Get-CimInstance Win32_Processor)[0].MaxClockSpeed) }
   }
   'bin' {
     $n = 0; $size = 0

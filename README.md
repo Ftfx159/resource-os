@@ -6,7 +6,7 @@
   <a href="https://github.com/Ftfx159/resource-os/actions/workflows/build.yml"><img alt="Tests" src="https://github.com/Ftfx159/resource-os/actions/workflows/build.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
-<p align="center"><b><a href="https://github.com/Ftfx159/resource-os/releases/latest">Download for Windows</a></b> · <a href="https://ftfxtechsolutions.com/operating-system/windows">Website</a> · <a href="https://github.com/Ftfx159/resource-os/issues/new/choose">Report a problem</a></p>
+<p align="center"><b><a href="https://github.com/Ftfx159/resource-os/releases/latest">Download for Windows</a></b> · <a href="https://ftfxtechsolutions.com/resource-os/windows">Website</a> · <a href="https://github.com/Ftfx159/resource-os/issues/new/choose">Report a problem</a></p>
 
 ![The Home screen of Resource OS: disk space, memory and startup programs](docs/home.png)
 
@@ -21,6 +21,11 @@
 | **Ads and privacy** | Switches off suggestions, ads and tracking in Windows. |
 | **Check a file** | Shows who signed a download, and warns when it was changed or pretends to be a photo or document. |
 | **What changed** | Lists programs, startup entries and background tasks added since last time. |
+| **Camera and mic** | Shows which apps used the camera, microphone or location, and when, from the notes Windows keeps. |
+| **Internet use** | Lists the programs with an open connection right now, and who signed them. |
+| **Move to a new PC** | Saves the names of your programs in a small file and installs them again on another PC through winget. |
+| **Windows 11 check** | Compares this PC with Microsoft's published minimum for Windows 11. |
+| **Find a tool** | Press Ctrl+K and type what you want to do. |
 | **Store** | 12 categories of free software from official sources. It also works offline, except Giveaways. |
 | **Undo timeline** | Every change is written down, and most can be put back with one click. |
 
@@ -41,7 +46,7 @@ Get-FileHash .\Resource-OS-Setup-*.exe
 The result must be the same as the SHA-256 on the release page. The file is built and tested by GitHub from the code you see here, and GitHub keeps a signed record of that: `gh attestation verify <file> -R Ftfx159/resource-os`. When a newer version is out, the app shows a Windows notification, downloads it from this page and checks it before it opens.
 
 ### Which Windows?
-Windows 10 and Windows 11, 64-bit. It also runs on Windows 11 for ARM. Windows 7, 8 and 8.1 are not supported: the engine the app is built on no longer gets security fixes there. On those PCs, use the [store in your browser](https://ftfxtechsolutions.com/operating-system).
+Windows 10 and Windows 11, 64-bit. It also runs on Windows 11 for ARM. Windows 7, 8 and 8.1 are not supported: the engine the app is built on no longer gets security fixes there. On those PCs, use the [store in your browser](https://ftfxtechsolutions.com/resource-os).
 
 ## What it never does
 - No registry cleaner and no scary messages to make you act.

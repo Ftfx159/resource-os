@@ -8,10 +8,11 @@
 </head>
 <body>
 <header class="bar"><img src="icon.svg" alt="" width="20" height="20"><span>Resource OS</span></header>
-<nav class="side" aria-label="Main"><div id="nav"></div><p id="net" class="net" role="status"></p></nav>
+<nav class="side" aria-label="Main"><button id="find" class="find" aria-haspopup="dialog">Find a tool<kbd>Ctrl K</kbd></button><div id="nav"></div><p id="net" class="net" role="status"></p></nav>
 <main id="main" tabindex="-1"></main>
 <footer class="by">Powered by FTFx Tech Solutions (OPC) Private Limited</footer>
 <dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t"></h2><p></p><div class="acts"><button class="btn">OK</button><button class="btn alt">Cancel</button></div></dialog>
+<dialog id="jump" aria-label="Find a tool"><input id="jump-q" class="search" type="text" role="combobox" aria-expanded="true" aria-controls="jump-l" aria-autocomplete="list" aria-label="What would you like to do?" placeholder="What would you like to do?" autocomplete="off" spellcheck="false"><div id="jump-l" role="listbox" aria-label="Tools"></div></dialog>
 <script src="app.js"></script>
 </body>
 </html>
