@@ -35,7 +35,9 @@ $talk = @{
     $k = (Open-Hive 'HKLM').OpenSubKey('SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore', $true); $n = 'SystemRestorePointCreationFrequency'; $was = $k.GetValue($n)
     try { $k.SetValue($n, 0, 'DWord'); $r = Invoke-CimMethod -Namespace root/default -ClassName SystemRestore -MethodName CreateRestorePoint -Arguments @{ Description = $text; RestorePointType = [uint32]12; EventType = [uint32]100 } }
     finally { if ($null -eq $was) { $k.DeleteValue($n, $false) } else { $k.SetValue($n, $was, 'DWord') }; $k.Close() }
-    $now = Get-Points; if ($r.ReturnValue -ne 0 -or -not @($now.list | Where-Object { $_.seq -notin $old }).Count) { $now.code = 8 }; $now
+    # Windows puts it on its list a little later
+    for ($i = 0; $i -lt 20; $i++) { $now = Get-Points; $new = @($now.list | Where-Object { $_.seq -notin $old }).Count; if ($new -or $r.ReturnValue -ne 0) { break }; Start-Sleep -Seconds 2 }
+    if (-not $new) { $now.code = 8 }; $now
   }
   pointdrop = {
     $have = @((Get-Points).list | ForEach-Object { [int]$_.seq }); if (-not $have.Count) { return @{ code = 6 } }; $newest = ($have | Measure-Object -Maximum).Maximum; $bad = 0   # the newest always stays
