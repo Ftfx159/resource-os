@@ -15,26 +15,28 @@
 |---|---|
 | **Find problems** | Checks speed, memory, battery, drives, drivers, internet, crashes and safety with more than 40 rules. Every answer says how it is known, and many have a button that fixes it: repair Windows files, check the drive, restart a device, install a driver. It learns what is normal for your PC, and that stays on your PC. |
 | **Debloat Windows** | Switches off ads, tips and tracking and removes extra apps in one go. Choose Light, Recommended or Everything, and change any tick. One Undo brings it back, and the app tells you when a Windows update puts something back. |
-| **Memory** | Shows live how much memory is in use and by what, and gives back what programs are not using. It tells you what was really gained. Programs stay open. |
+| **Memory** | Shows live how much memory is in use and by what, gives back what programs are not using, and closes a program that uses too much. It tells you what was really gained. If you want, it frees memory by itself when it is nearly full. |
+| **Write a prompt** | Turns a few rough words into a clear, complete prompt for ChatGPT, Claude, Gemini or any other AI. It works without internet and sends nothing. It follows fixed rules; it is not an AI itself. |
 | **PC details** | Every part of the PC in detail: processor, caches, memory modules, board, BIOS, graphics, drives and their health, screens and network. Copy it or save it. Serial numbers are never included. |
 | **Before and after** | Measures startup time, free space, memory and background programs, so you can see if a clean-up helped. Also makes a weekly report if you want one. |
 | **Internet and Wi-Fi** | Finds out whether the Wi-Fi, the router, the line or the name service (DNS) is the problem. Tests real speed and reaction time, also while something downloads. |
 | **Battery** | How much the battery still holds compared with new, its history, and faults such as a weak charger. |
 | **Drivers** | Finds devices with a missing, broken or switched-off driver, and installs the right one from Microsoft's Windows Update or your maker's own program after you say yes. Never from a third-party driver site. |
-| **Quiet watch** | Off by default. Tells you when a program adds itself to startup or to the background. |
-| **Game mode** | Pauses the programs you choose while you play, and lets them go on afterwards. |
+| **Quiet watch** | Off by default. Tells you when a program adds itself to startup or to the background, or uses the camera or microphone for the first time. |
+| **Game mode** | Pauses the programs you choose while you play, and lets them go on afterwards. It can also use Windows' High performance plan during that time. |
 | **Small widget** | Processor, memory and free space in a small window on the desktop. |
-| **Live view** | Moving graphs of the processor, each thread and memory, with the busiest programs. |
-| **Clean up** | Removes old temporary files, error reports and browser cache. You choose what goes, see live progress, and can stop at any time. |
-| **Large and duplicate files** | Finds files over 100 MB and exact copies. What you choose goes to the Recycle Bin, and one copy always stays. |
-| **Update apps** | Finds newer versions of your installed programs through winget, Windows' own updater. |
-| **Installed apps** | Uninstalls programs, then shows folders they left behind. What you choose goes to the Recycle Bin. |
-| **Startup** | Shows what opens with Windows and switches it off without removing it. |
+| **Live view** | Moving graphs of the processor, memory, drive and internet, with the busiest programs live. |
+| **Clean up** | Removes old temporary files, error reports, browser and app caches, and old Windows update files. You choose what goes and see live progress. It can clean the safe groups once a week by itself. |
+| **Large and duplicate files** | Finds files over 100 MB and exact copies, by kind and age. What you choose goes to the Recycle Bin, and one copy always stays. |
+| **Disk space** | Shows what fills your drives, folder by folder. |
+| **Update apps** | Finds newer versions of your installed programs through winget, Windows' own updater, and updates one or all you tick. |
+| **Installed apps** | Shows which apps you have not opened for months, if Windows keeps notes about that. Uninstalls programs, then shows folders they left behind. |
+| **Startup** | Shows what opens with Windows, how much memory and processor time each one takes, and which entries point to nothing. Switches them off without removing them. |
 | **Ads and privacy** | Switches off suggestions, ads and tracking in Windows. |
-| **Check a file** | Shows who signed a download, and warns when it was changed or pretends to be a photo or document. |
+| **Check a file** | Shows who signed a download, warns when it was changed or pretends to be a photo or document, and has Microsoft Defender scan it. |
 | **What changed** | Lists programs, startup entries and background tasks added since last time. |
 | **Camera and mic** | Shows which apps used the camera, microphone or location, and when, from the notes Windows keeps. |
-| **Internet use** | Lists the programs with an open connection right now, and who signed them. |
+| **Internet use** | Lists the programs with an open connection right now and who signed them, and can block one with Windows Firewall. |
 | **Move to a new PC** | Saves the names of your programs in a small file and installs them again on another PC through winget. You can also share the list as a web page or text. |
 | **Windows 11 check** | Compares this PC with Microsoft's published minimum for Windows 11. |
 | **Light and dark** | Follows Windows, or change it with the icon at the top right. |

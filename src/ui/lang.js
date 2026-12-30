@@ -526,6 +526,7 @@ Update 1 program?|1 Programm aktualisieren?|Mettre à jour 1 programme ?|1 個�
 1 program updated|1 Programm aktualisiert|1 programme mis à jour|1 個を更新しました|프로그램 1개 업데이트됨|1 प्रोग्राम अपडेट हुआ|1 programa actualizado|1 programa atualizado
 1 newer version found.|1 neuere Version gefunden.|1 version plus récente trouvée.|新しいバージョンが 1 件あります。|새 버전 1개를 찾았습니다.|1 नया वर्शन मिला।|1 versión nueva encontrada.|1 versão nova encontrada.
 1 app was not opened for 3 months.|1 App wurde seit 3 Monaten nicht geöffnet.|1 app n’a pas été ouverte depuis 3 mois.|1 個のアプリが3か月開かれていません。|앱 1개를 3개월 동안 열지 않았습니다.|1 ऐप 3 महीने से नहीं खोला गया।|1 app lleva 3 meses sin abrirse.|1 app não é aberto há 3 meses.
+Any AI|Jede KI|Toute IA|すべてのAI|모든 AI|कोई भी AI|Cualquier IA|Qualquer IA
 `.trim().split('\n').map((l) => l.split('|'));
 let spoken = 'en', words = new Map();
 // A sentence can carry its numbers apart: { t: 'Text with {0}', a: [5] }
