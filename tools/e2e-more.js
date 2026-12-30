@@ -83,7 +83,7 @@ app.whenReady().then(async () => {
     await step('six languages: menu, titles and buttons change at once and nothing is cut off', async () => {
       const W = { es: 'Memoria', fr: 'Mémoire', de: 'Arbeitsspeicher', pt: 'Memória', hi: 'मेमोरी', en: 'Memory' }; for (const [id, word] of Object.entries(W)) {
         await go('about'); await js(`(()=>{const l=document.querySelector('#lang');l.value='${id}';l.dispatchEvent(new Event('change'))})()`); await until(`spoken==='${id}' && document.querySelector('[data-page="about"]')?.dataset.ready`, id); await go('memory'); assert.equal(await js(`document.querySelector('#main h1').textContent`), word);
-        assert.deepEqual(await js(`[...document.querySelectorAll('#nav button')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.textContent)`), [], id); if (id !== 'en') { await go('home'); await wait(1200); await shot('lang-' + id); } }
+        assert.deepEqual(await js(`[...document.querySelectorAll('#nav button')].filter(b=>b.scrollWidth>b.clientWidth+1||b.offsetHeight>48).map(b=>b.textContent)`), [], id); if (id !== 'en') { await go('home'); await wait(1200); await shot('lang-' + id); } }
       assert.equal(JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'prefs.json'), 'utf8')).lang, 'en');
     });
     console.log(bad ? `${bad} FAILED` : 'ALL OK'); end(bad ? 1 : 0);

@@ -3,7 +3,7 @@
 const LANGS = { en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', pt: 'Português (Brasil)', hi: 'हिन्दी' };
 const LINES = `
 Home|Inicio|Accueil|Start|Início|होम
-Debloat Windows|Limpiar Windows de extras|Alléger Windows|Windows entrümpeln|Remover extras do Windows|Windows हल्का करें
+Debloat Windows|Limpiar Windows de extras|Alléger Windows|Entrümpeln|Remover extras do Windows|Windows हल्का करें
 Memory|Memoria|Mémoire|Arbeitsspeicher|Memória|मेमोरी
 Store|Tienda|Boutique|Store|Loja|स्टोर
 Your PC|Tu PC|Votre PC|Ihr PC|Seu PC|आपका पीसी

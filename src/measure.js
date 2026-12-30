@@ -25,7 +25,7 @@ function compare(a, b) {
     line('Before Windows starts (BIOS)', a.bios || null, b.bios || null, (n) => (n == null ? 'Not known' : `${(n / 1000).toFixed(1)} seconds`), { slack: 300 }),
     line('Programs that start with Windows', a.startup, b.startup, String), line('Programs running now', a.programs, b.programs, String), line('Background services not from Windows', a.services, b.services, String),
     line('Memory in use', a.mem, b.mem, (n) => `${Math.round(n * 100)}%`, { slack: 0.02 }), line(`Free space on ${b.drive}`, a.free, b.free, gb, { up: true, slack: 0.1 * GB }),
-  ];
+  ].filter((r) => r.before !== 'Not known' || r.after !== 'Not known');
 }
 module.exports = (dir) => {
   const F = path.join(dir, 'measure.json'), W = path.join(dir, 'weeks.json'), read = async (f, or) => { try { return JSON.parse(await fs.readFile(f, 'utf8')) ?? or; } catch { return or; } };
