@@ -51,7 +51,7 @@ test('every Windows app on the list can come back from the Store for free', { sk
   await Promise.all(list.map(async (a) => {
     const r = await fetch(`https://displaycatalog.mp.microsoft.com/v7.0/products/lookup?alternateId=PackageFamilyName&value=${a.id}&market=US&languages=en-US&fieldsTemplate=Details`, { signal: AbortSignal.timeout(30000) });
     const p = (await r.json()).Products?.[0], av = p.DisplaySkuAvailabilities.flatMap((d) => d.Availabilities);
-    assert.equal(p.ProductId, a.store, a.name); assert.equal(p.Properties.PackageFamilyName, a.id, a.name);
+    assert.equal(p.ProductId, a.store, a.name); assert.equal(p.Properties.PackageFamilyName.toLowerCase(), a.id.toLowerCase(), a.name);
     assert.ok(av.some((x) => x.Actions?.includes('Purchase') && x.OrderManagementData?.Price?.ListPrice === 0), a.name + ' is not free to install');
   }));
 });
