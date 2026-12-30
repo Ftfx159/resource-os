@@ -1,14 +1,14 @@
 # Reads startup programs, installed programs and the Recycle Bin size. Changes nothing. Prints JSON.
-param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy','access','network','ready','memory','details','clock','graphics','batteries','wifi','drivers','driverupdates','measure','running','signs','internet')][string]$What, [string]$Path64)
+param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy','access','network','ready','memory','details','clock','graphics','batteries','wifi','drivers','driverupdates','measure','running','signs','internet','lastused','procs','blocked','drives','stream','weigh')][string]$What, [string]$Path64, [int]$Parent)
 # Load what is needed by its exact place. Letting PowerShell search for it took over 20 seconds on some PCs.
 $PSModuleAutoLoadingPreference = 'None'
 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Utility' | ForEach-Object { Import-Module "$PSHOME\Modules\$_" }
 if ($What -like '*builtin') { Import-Module "$PSHOME\Modules\Appx" }
-if ($What -in 'health','background','ready','memory','details','clock','drivers','measure','running','wifi','batteries','busy','signs','internet') { Import-Module "$PSHOME\Modules\CimCmdlets" }
+if ($What -in 'health','background','ready','memory','details','clock','drivers','measure','running','wifi','batteries','busy','signs','internet','drives','stream') { Import-Module "$PSHOME\Modules\CimCmdlets" }
 if ($What -in 'file','network') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security" }
 $ErrorActionPreference = 'SilentlyContinue'
 if ($What -eq 'signs') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Diagnostics" }
-if ($What -in 'details','wifi','signs') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
+if ($What -in 'details','wifi','signs','weigh') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 function Get-Approved($path) {
@@ -18,6 +18,58 @@ function Get-Approved($path) {
 }
 
 $out = switch ($What) {
+  'lastused' {
+    # When this person last opened each program. Windows keeps this list for its own Start menu, with every letter moved by 13.
+    $turn = { param($s) $c = $s.ToCharArray(); for ($i = 0; $i -lt $c.Length; $i++) { $n = [int]$c[$i]; if (($n -ge 65 -and $n -le 77) -or ($n -ge 97 -and $n -le 109)) { $c[$i] = [char]($n + 13) } elseif (($n -ge 78 -and $n -le 90) -or ($n -ge 110 -and $n -le 122)) { $c[$i] = [char]($n - 13) } }; [string]::new($c) }
+    $places = @{ '{6D809377-6AF0-444B-8957-A3773F02200E}' = $env:ProgramW6432; '{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}' = ${env:ProgramFiles(x86)}; '{F38BF404-1D43-42F2-9305-67DE0B28FC23}' = $env:SystemRoot; '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}' = "$env:SystemRoot\System32"; '{D65231B0-B2F1-4857-A4CE-A8E7C6EA7D27}' = "$env:SystemRoot\SysWOW64" }
+    foreach ($k in @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist')) {
+      $c = $k.OpenSubKey('Count'); if (-not $c) { continue }
+      foreach ($n in $c.GetValueNames()) {
+        $b = $c.GetValue($n); if ($b -isnot [byte[]] -or $b.Length -ne 72) { continue }; $t = [BitConverter]::ToInt64($b, 60); if ($t -le 0) { continue }
+        $name = & $turn $n; if ($name -match '^(\{[0-9A-Fa-f-]{36}\})(.*)$' -and $places[$Matches[1]]) { $name = $places[$Matches[1]] + $Matches[2] }
+        [pscustomobject]@{ name = $name; when = [DateTimeOffset]::FromFileTime($t).ToUnixTimeMilliseconds(); times = [BitConverter]::ToInt32($b, 4) }
+      }
+    }
+  }
+  'procs' {
+    # Programs of this person that run now: how much memory and processor time they took since they started, and whether they have a window
+    $me = (Get-Process -Id $PID).SessionId
+    Get-Process | Where-Object { $_.SessionId -eq $me -and $_.Id -ne $PID -and $_.Path } | Group-Object Path | ForEach-Object {
+      $d = [string](@($_.Group | ForEach-Object { $_.Description } | Where-Object { $_ })[0]); $cpu = 0; foreach ($p in $_.Group) { if ($p.TotalProcessorTime) { $cpu += $p.TotalProcessorTime.TotalSeconds } }
+      [pscustomobject]@{ path = $_.Name; name = if ($d.Trim()) { $d.Trim() } else { $_.Group[0].Name }; bytes = [long]($_.Group | Measure-Object PrivateMemorySize64 -Sum).Sum; now = [long]($_.Group | Measure-Object WorkingSet64 -Sum).Sum; cpu = [Math]::Round($cpu, 1); open = @($_.Group | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { "$($_.Id)-$($_.StartTime.Ticks)" }) }
+    }
+    # Programs with more rights do not tell where they are. They count too, without a place and without processor time.
+    Get-Process | Where-Object { $_.SessionId -eq $me -and $_.Id -ne $PID -and -not $_.Path } | Group-Object Name | ForEach-Object { [pscustomobject]@{ path = ''; name = $_.Name; bytes = [long]($_.Group | Measure-Object PrivateMemorySize64 -Sum).Sum; now = [long]($_.Group | Measure-Object WorkingSet64 -Sum).Sum; cpu = $null; open = @() } }
+  }
+  'blocked' {
+    # Only the rules this app made, and whether Windows Firewall is on at all
+    $r = 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy'; $k = Get-Item "$r\FirewallRules"
+    $on = @('DomainProfile','StandardProfile','PublicProfile' | Where-Object { (Get-ItemProperty "$r\$_").EnableFirewall -eq 1 }).Count -gt 0
+    [pscustomobject]@{ on = $on; paths = @($k.GetValueNames() | ForEach-Object { $v = [string]$k.GetValue($_); if ($v -match '\|Name=Resource OS block ' -and $v -match '\|App=([^|]+)\|' ) { [Environment]::ExpandEnvironmentVariables($Matches[1]) } } | Select-Object -Unique) }
+  }
+  'drives' { Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Where-Object { $_.Size } | ForEach-Object { [pscustomobject]@{ id = [string]$_.DeviceID; name = [string]$_.VolumeName; total = [long]$_.Size; free = [long]$_.FreeSpace } } }
+  'weigh' { [Weigh]::Go([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Path64))); exit }
+  'stream' {
+    # One line each second for the live graphs, until the app closes the page or is gone. Windows counts these numbers anyway.
+    $old = @{}; $says = @{}; $turn = 0; $clock = [Diagnostics.Stopwatch]::StartNew(); $was = 0.0; $threads = [Environment]::ProcessorCount
+    while (Get-Process -Id $Parent) {
+      $d = Get-CimInstance Win32_PerfRawData_PerfDisk_PhysicalDisk -Filter "Name='_Total'"
+      $line = @{ t = $clock.ElapsedMilliseconds; read = [double]$d.DiskReadBytesPerSec; write = [double]$d.DiskWriteBytesPerSec; idle = [double]$d.PercentIdleTime; stamp = [double]$d.Timestamp_Sys100NS
+        net = @([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and [string]$_.NetworkInterfaceType -notin 'Loopback', 'Tunnel' } | ForEach-Object { $s = $_.GetIPStatistics(); @{ id = $_.Id; down = $s.BytesReceived; up = $s.BytesSent } }) }
+      if ($turn % 2 -eq 0) {
+        $now = $clock.Elapsed.TotalSeconds; $span = ($now - $was) * $threads; $was = $now; $new = @{}; $sum = @{}
+        foreach ($p in Get-Process) { if ($p.Id -in 0, 4, $PID) { continue }; $c = if ($p.TotalProcessorTime) { $p.TotalProcessorTime.TotalSeconds } else { 0 }; $new[$p.Id] = $c; $x = $sum[$p.Name]; if (-not $x) { $x = $sum[$p.Name] = @{ name = $p.Name; cpu = 0.0; bytes = [long]0; path = $p.Path } }; $x.bytes += $p.WorkingSet64; if ($old.ContainsKey($p.Id) -and $c -ge $old[$p.Id]) { $x.cpu += $c - $old[$p.Id] } }
+        if ($old.Count -and $span -gt 0) {
+          $busy = @($sum.Values | Where-Object { $_.name -notin 'Memory Compression', 'Registry', 'Secure System' }); $pick = [ordered]@{}
+          foreach ($x in @($busy | Sort-Object { $_.cpu } -Descending | Select-Object -First 5) + @($busy | Sort-Object { $_.bytes } -Descending | Select-Object -First 4)) { $pick[$x.name] = $x }
+          $line.top = @($pick.Values | ForEach-Object { if (-not $says.ContainsKey($_.name)) { $says[$_.name] = if ($_.path) { ([string][Diagnostics.FileVersionInfo]::GetVersionInfo($_.path).FileDescription).Trim() } else { '' } }; @{ name = if ($says[$_.name]) { $says[$_.name] } else { $_.name }; cpu = [Math]::Round(100 * $_.cpu / $span, 1); bytes = $_.bytes } })
+        }
+        $old = $new
+      }
+      $turn++; [Console]::Out.WriteLine((ConvertTo-Json $line -Compress -Depth 4)); [Console]::Out.Flush()
+      $rest = 1000 - ($clock.ElapsedMilliseconds - $line.t); if ($rest -gt 0) { Start-Sleep -Milliseconds $rest }
+    }
+  }
   'startup' {
     $a = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved'
     foreach ($s in @(
@@ -25,12 +77,13 @@ $out = switch ($What) {
       @('HKLM:\Software\Microsoft\Windows\CurrentVersion\Run', "HKLM:\$a\Run", 'everyone'),
       @('HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run', "HKLM:\$a\Run32", 'everyone'))) {
       $on = Get-Approved $s[1]; $k = Get-Item $s[0]
-      if ($k) { foreach ($n in $k.GetValueNames()) { if ($n) { [pscustomobject]@{ id = "$($s[2])|$($s[1])|$n"; key = $n; name = $n; command = [string]$k.GetValue($n); who = $s[2]; enabled = if ($on.ContainsKey($n)) { $on[$n] } else { $true } } } } }
+      if ($k) { foreach ($n in $k.GetValueNames()) { if ($n) { [pscustomobject]@{ target = ''; id = "$($s[2])|$($s[1])|$n"; key = $n; name = $n; command = [string]$k.GetValue($n); who = $s[2]; enabled = if ($on.ContainsKey($n)) { $on[$n] } else { $true } } } } }
     }
     foreach ($s in @(@([Environment]::GetFolderPath('Startup'), "HKCU:\$a\StartupFolder", 'you'), @([Environment]::GetFolderPath('CommonStartup'), "HKLM:\$a\StartupFolder", 'everyone'))) {
       $on = Get-Approved $s[1]
       Get-ChildItem -LiteralPath $s[0] -File | Where-Object Name -ne 'desktop.ini' | ForEach-Object {
-        [pscustomobject]@{ id = "$($s[2])|folder|$($_.Name)"; key = $_.Name; name = $_.BaseName; command = $_.FullName; who = $s[2]; enabled = if ($on.ContainsKey($_.Name)) { $on[$_.Name] } else { $true } }
+        $to = ''; if ($_.Extension -eq '.lnk') { if (-not $wsh) { $wsh = New-Object -ComObject WScript.Shell }; $to = [string]$wsh.CreateShortcut($_.FullName).TargetPath }
+        [pscustomobject]@{ target = $to; id = "$($s[2])|folder|$($_.Name)"; key = $_.Name; name = $_.BaseName; command = $_.FullName; who = $s[2]; enabled = if ($on.ContainsKey($_.Name)) { $on[$_.Name] } else { $true } }
       }
     }
   }

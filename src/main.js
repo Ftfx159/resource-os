@@ -11,7 +11,8 @@ const actions = require('./actions')(timeline);
 const { report } = require('./checkup'), diagnosis = require('./diagnose'), learn = require('./learn')(app.getPath('userData'));
 const changes = require('./changes')(app.getPath('userData'));
 const { check } = require('./filecheck');
-const quiet = require('./quiet')(app.getPath('userData')), measure = require('./measure')(app.getPath('userData')), game = require('./game')(app.getPath('userData'), (...a) => require('./actions').changePc(...a));
+const quiet = require('./quiet')(app.getPath('userData')), measure = require('./measure')(app.getPath('userData')), power = require('./power')(() => powerMonitor.isOnBatteryPower()), game = require('./game')(app.getPath('userData'), (...a) => require('./actions').changePc(...a), checks.readPc, { fast: () => (prefs.power ? power.fast() : null), back: power.back });
+const meter = require('./meter')(), prompts = require('./prompts')(app.getPath('userData')), scanner = require('./scan'), lastused = require('./lastused'), startcost = require('./startcost');
 const details = require('./details'), speed = require('./speed'), drivers = require('./drivers');
 const insight = require('./insight'), move = require('./move');
 const debloat = require('./debloat'), privacy = require('./privacy'), updates = require('./updates'), files = require('./files');
@@ -33,12 +34,12 @@ const bar = (d) => { if (Date.now() - spoke > 80) { spoke = Date.now(); tell('pr
 handle('junkSize', async (id) => (sizes[id] = await checks.junkSize(id)));
 handle('stop', () => { stop = true; });
 for (const n of ['pc', 'junk', 'startup', 'apps', 'builtin', 'space', 'spaceSize']) handle(n, (...a) => checks[n](...a));
-for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'debloat', 'keep', 'undo', 'memory', 'leftovers', 'fix', 'driver', 'makerTool']) handle('do:' + n, async (...a) => {
+for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'debloat', 'keep', 'undo', 'memory', 'leftovers', 'fix', 'driver', 'makerTool', 'close', 'block', 'component', 'updateAll']) handle('do:' + n, async (...a) => {
   if (!CAN_CHANGE) return { error: 'This is a test copy, so nothing on this PC was changed.' };
   try {
     stop = false; spoke = 0; let moved = 0;
     const bin = async (p) => { await shell.trashItem(p); bar({ files: ++moved, part: moved / a[0].length }); };
-    const done = await (n === 'install' ? actions.install(kit, a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'fix' ? fix(a[0]) : n === 'driver' ? actions.driver(offers.filter((o) => Array.isArray(a[0]) && a[0].includes(o.id))) : n === 'makerTool' ? actions.makerTool(makers.some((m) => m.id === a[0]) ? drivers.TOOLS[a[0]] : null) : n === 'trash' ? actions.trash(found, a[0], bin) : n === 'leftovers' ? actions.leftovers(last, a[0], bin) : n === 'clean' ? actions.clean(a[0], { sizes, report: bar, stopped: () => stop }) : n === 'debloat' || n === 'undo' ? actions[n](a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : actions[n](...a));
+    const done = await (n === 'install' ? actions.install(kit, a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'updateAll' ? actions.updateAll(a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'block' ? (onlineNow.has(a[0]) ? actions.block(a[0], Boolean(a[1]), onlineNow.get(a[0])) : Promise.reject(new Error('Look again first, then choose the program.'))) : n === 'fix' ? fix(a[0]) : n === 'driver' ? actions.driver(offers.filter((o) => Array.isArray(a[0]) && a[0].includes(o.id))) : n === 'makerTool' ? actions.makerTool(makers.some((m) => m.id === a[0]) ? drivers.TOOLS[a[0]] : null) : n === 'trash' ? actions.trash(found, a[0], bin) : n === 'leftovers' ? actions.leftovers(last, a[0], bin) : n === 'clean' ? actions.clean(a[0], { sizes, report: bar, stopped: () => stop }) : n === 'debloat' || n === 'undo' ? actions[n](a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : actions[n](...a));
     if (n === 'trash' && found) { const gone = new Set(done.gone); found = { ...found, big: found.big.filter((f) => !gone.has(f.path)), groups: found.groups.map((g) => g.filter((f) => !gone.has(f.path))).filter((g) => g.length > 1) }; }
     if (n === 'uninstall') last = done.gone ? done : null;
     if (n === 'leftovers') last = null;
@@ -58,7 +59,30 @@ const paint = () => { const dark = nativeTheme.shouldUseDarkColors; if (!win) re
 nativeTheme.on('updated', paint);
 handle('look', async (to) => { if (LOOKS.includes(to)) { nativeTheme.themeSource = to; await write(LOOK, { look: to }); } return nativeTheme.themeSource; });
 handle('updates', () => updates.list());
-for (const n of ['access', 'network', 'win11']) handle(n, () => insight[n]());
+for (const n of ['access', 'win11']) handle(n, () => insight[n]());
+// Programs that were really seen online, or that this app blocked: only these can be blocked or allowed
+const onlineNow = new Map(), WIN = (process.env.SystemRoot || 'C:\\Windows').toLowerCase() + '\\';
+handle('network', async () => { const [list, [w]] = await Promise.all([insight.network(), checks.readPc('blocked').catch(() => [])]), shut = [w?.paths].flat().filter(Boolean), has = new Set(shut.map((p) => p.toLowerCase())); onlineNow.clear();
+  for (const x of list) if (x.path && !x.path.toLowerCase().startsWith(WIN) && /\.exe$/i.test(x.path)) onlineNow.set(x.path, x.name); for (const p of shut) onlineNow.set(p, onlineNow.get(p) || path.basename(p));
+  return { wall: Boolean(w?.on), list: list.map((x) => ({ ...x, can: onlineNow.has(x.path), shut: has.has(String(x.path).toLowerCase()) })), shut: shut.map((p) => ({ path: p, name: onlineNow.get(p) })) }; });
+// The reading of a page starts while the mouse rests on its menu entry
+const AHEAD = { battery: 'batteries', drivers: 'drivers', access: 'access', network: 'network', startup: 'startup', apps: 'apps', windows: 'builtin', details: 'details', memory: 'procs', game: 'running' };
+handle('ahead', (id) => { if (Object.hasOwn(AHEAD, id)) checks.ahead(AHEAD[id]); });
+handle('flow', () => meter.get());
+const inWindows = (p) => p.toLowerCase().startsWith(WIN);
+handle('procs', async () => (await checks.readPc('procs')).map((p) => ({ path: p.path, name: p.name, bytes: Math.min(p.bytes, p.now), cpu: p.cpu, can: Boolean(p.open?.length) && !inWindows(p.path) && p.path.toLowerCase() !== process.execPath.toLowerCase() })).sort((a, b) => b.bytes - a.bytes));
+handle('startupCost', async () => { const list = await checks.startup(), [procs, gone] = await Promise.all([checks.readPc('procs'), startcost.missing(list)]); return startcost.cost(list, procs, gone); });
+handle('lastUsed', async () => { const [apps, notes] = await Promise.all([checks.apps(), checks.readPc('lastused').catch(() => [])]); return { known: notes.length > 0, used: Object.fromEntries(lastused.match(apps, notes).filter((a) => a.used).map((a) => [a.id, a.used])) }; });
+// Folders: from the drives and the person's own folder downwards, only to places already shown
+const shown = new Set(), low = (p) => String(p).toLowerCase(), seenFolder = (p) => { if (!shown.has(low(p))) throw new Error('This folder cannot be shown.'); return p; };
+handle('drives', async () => { const list = (await checks.readPc('drives')).map((d) => ({ ...d, path: d.id + '\\' })); list.forEach((d) => shown.add(low(d.path))); for (let p = os.homedir(); ; p = path.dirname(p)) { shown.add(low(p)); if (path.dirname(p) === p) break; } return { home: os.homedir(), list }; });
+handle('dig', async (p) => { const r = await checks.dig(seenFolder(p)); for (const f of r.folders) shown.add(low(path.join(p, f))); if (shown.size > 200000) shown.clear(); return r; });
+const scales = require('./weigh')(); handle('weigh', (p) => { scales.start(seenFolder(p)); }); handle('weighed', (p) => scales.get(p));
+handle('digSize', (p) => checks.digSize(seenFolder(p)));
+handle('showFolder', (p) => shell.openPath(seenFolder(p)));
+// Prompts
+handle('prompts', () => prompts.list()); handle('keepPrompt', (p) => prompts.add(p)); handle('dropPrompt', (id) => prompts.remove(id));
+handle('copyText', (t) => { if (typeof t === 'string' && t) clipboard.writeText(t); return Boolean(t); });
 // The list of programs for a new PC: only names from a file the person opened can be installed
 let kit = null;
 const mine = async () => { const r = await updates.installed(); return { ...r, items: r.items.map(({ id, name }) => ({ id, name })) }; };
@@ -138,18 +162,21 @@ handle('saveReport', async () => {
 handle('changes', () => changes.compare());
 handle('changesReset', () => changes.reset());
 handle('pickFile', async () => { const r = await dialog.showOpenDialog(win, { title: 'Choose a file to check', defaultPath: app.getPath('downloads'), properties: ['openFile', 'dontAddToRecent'] }); return r.canceled ? null : r.filePaths[0]; });
-handle('checkFile', async (p) => { try { return { done: await check(p) }; } catch (e) { return { error: e.message }; } });
+let checked = null; // only the file that was just checked can be scanned
+handle('scan', async () => { try { if (!checked) throw new Error('Choose a file on this PC.'); return { done: await scanner.scan(checked) }; } catch (e) { return { error: e.message }; } });
+handle('checkFile', async (p) => { try { checked = null; const done = await check(p); checked = p; return { done }; } catch (e) { return { error: e.message }; } });
 handle('open', (url) => { const u = store.https(url); if (u) return shell.openExternal(u); });
 
 // ---- 0.8 ----
 // What the person chose: quiet watch, weekly report, widget and language
 const PREFS = path.join(app.getPath('userData'), 'prefs.json'), LANGS = ['en', 'de', 'fr', 'ja', 'ko', 'hi', 'es', 'pt'];
-let prefs = { watch: false, weekly: false, widget: false, lang: 'en', at: null };
+const FLAGS = ['watch', 'weekly', 'widget', 'trim', 'tidy', 'power']; let prefs = { ...Object.fromEntries(FLAGS.map((k) => [k, false])), lang: 'en', at: null };
+const alone = () => prefs.watch || prefs.trim || prefs.tidy; // these need the app to go on without a window
 let gaming = false; // while programs are paused the app stays, so they can go on
-const stay = () => !leaving && (prefs.watch || Boolean(widget) || gaming); // go on in the background, with an icon beside the clock
+const stay = () => !leaving && (alone() || Boolean(widget) || gaming); // go on in the background, with an icon beside the clock
 const ICO = path.join(__dirname, '..', 'build', 'icon.ico');
 const login = () => ({ name: 'Resource OS', path: process.execPath, args: app.isPackaged ? ['--quiet'] : [`"${path.join(__dirname, '..')}"`, '--quiet'] });
-const publicPrefs = () => ({ watch: prefs.watch, weekly: prefs.weekly, widget: Boolean(widget), lang: prefs.lang });
+const publicPrefs = () => ({ ...Object.fromEntries(FLAGS.map((k) => [k, prefs[k]])), widget: Boolean(widget), lang: prefs.lang });
 function icons() {
   if (stay() && !tray) { tray = new Tray(ICO); tray.setToolTip('Resource OS'); tray.on('click', () => front()); }
   if (tray && !stay()) { tray.destroy(); tray = null; }
@@ -171,10 +198,10 @@ handle('prefs', publicPrefs);
 handle('setPref', async (k, v) => {
   if (k === 'lang' && LANGS.includes(v)) { prefs.lang = v; await keepPrefs(); }
   if (k === 'widget') await setWidget(Boolean(v));
-  if (k === 'weekly') { prefs.weekly = Boolean(v); await keepPrefs(); }
-  if (k === 'watch') {
+  if (k === 'weekly' || k === 'power') { prefs[k] = Boolean(v); await keepPrefs(); }
+  if (['watch', 'trim', 'tidy'].includes(k)) {
     if (!CAN_CHANGE) return { ...publicPrefs(), error: 'This is a test copy, so nothing on this PC was changed.' };
-    app.setLoginItemSettings({ ...login(), openAtLogin: Boolean(v) }); prefs.watch = Boolean(v); await keepPrefs(); if (v) await quiet.start(); // our own entry is part of the first look
+    prefs[k] = Boolean(v); app.setLoginItemSettings({ ...login(), openAtLogin: Boolean(alone()) }); await keepPrefs(); if (v && prefs.watch) await quiet.start(); // our own entry is part of the first look
   }
   icons(); return publicPrefs();
 });
@@ -183,9 +210,19 @@ handle('quietFound', () => quiet.found());
 const notes = []; // kept, or Windows forgets what a click on them does
 const note = (title, body, page) => { const n = new Notification({ title, body, icon: ICO }); n.page = page; n.on('click', () => front(page)); notes.unshift(n); notes.length = Math.min(notes.length, 5); n.show(); return n; };
 async function watchNow() {
-  const news = await quiet.look(); if (!news.length) return news; const s = news.filter((x) => x.kind === 'startup'), one = (s[0] || news[0]);
+  const news = await quiet.look(); if (!news.length) return news; const eye = news.find((x) => x.kind === 'camera' || x.kind === 'microphone'); if (eye) { note(`${eye.name} used your ${eye.kind} for the first time`, 'If you did not expect this, select it to see when.', 'access'); if (news.every((x) => x.kind === 'camera' || x.kind === 'microphone')) return news; } const s = news.filter((x) => x.kind === 'startup'), one = (s[0] || news[0]);
   note(s.length ? `${one.name} now starts with Windows` : `New in the background: ${one.name}`, news.length > 1 ? `And ${news.length - 1} more. Select this to see them.` : 'Select this to see what it is.', 'watch'); return news;
 }
+// Free memory by itself: only when it is nearly full twice in a row, and at most every 15 minutes
+let tight = 0, eased = 0, easing = false;
+async function easeNow({ used = 1 - os.freemem() / os.totalmem(), now = Date.now() } = {}) {
+  tight = used > .85 ? tight + 1 : 0; if (tight < 2 || easing || now - eased < 15 * 60000 || (await game.isOn())) return null;
+  easing = true; try { const r = await actions.memory('trim'); eased = now; tight = 0; lastEase = { when: now, bytes: Math.max(0, r.after - r.before) }; return lastEase; } finally { easing = false; }
+}
+let lastEase = null; handle('lastEase', () => lastEase);
+// Once a week, only the three safe groups, and it is written in the timeline
+const TIDY = path.join(app.getPath('userData'), 'tidy.json');
+async function tidyNow(force) { let last = 0; try { last = JSON.parse(await fs.readFile(TIDY, 'utf8')).when; } catch { /* first time */ } if (!force && Date.now() - last < 7 * 86400000) return null; await write(TIDY, { when: Date.now() }); return actions.clean(checks.GROUPS.filter((g) => g.safe).map((g) => g.id)); }
 async function weekNow() { const w = await measure.week(timeline); if (w) note('Your weekly PC report is ready', 'Select this to see what changed on your PC.', 'score'); return w; }
 handle('quietLook', watchNow);
 handle('score', () => measure.score()); handle('measure', (fresh) => measure.measure(Boolean(fresh))); handle('weeks', () => measure.weeks()); handle('week', () => measure.week(timeline, true));
@@ -250,15 +287,16 @@ else {
   app.on('second-instance', () => front());
   app.on('before-quit', (e) => { leaving = true; if (app.settled) return; e.preventDefault(); Promise.race([game.stop().catch(() => {}), new Promise((r) => setTimeout(r, 20000))]).then(() => { app.settled = true; app.quit(); }); }); // nothing stays paused
   app.whenReady().then(async () => { try { const { look } = JSON.parse(await fs.readFile(LOOK, 'utf8')); if (LOOKS.includes(look)) nativeTheme.themeSource = look; } catch { /* not chosen yet: the same as Windows */ } Menu.setApplicationMenu(null); guard();
-    try { const p = JSON.parse(await fs.readFile(PREFS, 'utf8')); prefs = { watch: p.watch === true, weekly: p.weekly === true, widget: p.widget === true, lang: LANGS.includes(p.lang) ? p.lang : 'en', at: Array.isArray(p.at) && p.at.length === 2 && p.at.every(Number.isInteger) ? p.at : null }; } catch { /* nothing chosen yet */ }
-    if (process.argv.includes('--quiet') && !prefs.watch) return app.quit();
+    try { const p = JSON.parse(await fs.readFile(PREFS, 'utf8')); prefs = { ...Object.fromEntries(FLAGS.map((k) => [k, p[k] === true])), lang: LANGS.includes(p.lang) ? p.lang : 'en', at: Array.isArray(p.at) && p.at.length === 2 && p.at.every(Number.isInteger) ? p.at : null }; } catch { /* nothing chosen yet */ }
+    if (process.argv.includes('--quiet') && !alone()) return app.quit();
     if (!process.argv.includes('--quiet')) open(); // started by Windows: stay beside the clock
     if (CAN_CHANGE) game.stop().catch(() => {}); // the app was closed the hard way while programs were paused
     if (prefs.widget) setWidget(true).catch(() => {}); icons();
-    setInterval(() => { if (prefs.watch) watchNow().catch(() => {}); }, 10 * 60000); const weekly = () => { if (prefs.weekly) weekNow().catch(() => {}); }; setTimeout(weekly, 60000); setInterval(weekly, 3600000); setTimeout(() => changes.start().catch(() => {}), 15000);
+    setInterval(() => { if (prefs.watch) watchNow().catch(() => {}); }, 10 * 60000); setInterval(() => { if (prefs.trim && CAN_CHANGE) easeNow().catch(() => {}); }, 60000); const weekly = () => { if (prefs.weekly) weekNow().catch(() => {}); if (prefs.tidy && CAN_CHANGE) tidyNow().catch(() => {}); }; setTimeout(weekly, 60000); setInterval(weekly, 3600000); setTimeout(() => changes.start().catch(() => {}), 15000);
     const lesson = async () => { const [pc, [busy]] = await Promise.all([checks.pc(), checks.readPc('busy')]); await learn.add({ pc, busy }); }; setTimeout(() => lesson().catch(() => {}), 90000); setInterval(() => lesson().catch(() => {}), 30 * 60000); // what is normal for this PC
     fs.readdir(NEW).then((l) => l.forEach((f) => { const v = /^Resource-OS-Setup-(\d+\.\d+\.\d+)\.exe/.exec(f); if (v && !updates.newer(v[1], VERSION)) fs.rm(path.join(NEW, f), { force: true }).catch(() => {}); }), () => {}); // installers that are no longer needed
     const again = () => look().catch(() => {}); setTimeout(again, 4000); setInterval(again, 3 * 3600000); powerMonitor.on('resume', () => setTimeout(again, 20000)); });
   app.on('window-all-closed', () => { if (!stay()) app.quit(); });
 }
-module.exports = { notice: () => notice, notes, watchNow, weekNow, tray: () => tray, widget: () => widget }; // for the tests
+app.on('will-quit', () => { meter.stop(); scales.stop(); });
+module.exports = { notice: () => notice, notes, watchNow, weekNow, easeNow, tidyNow, tray: () => tray, widget: () => widget }; // for the tests

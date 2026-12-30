@@ -22,7 +22,12 @@ function sound(dir = path.dirname(script('read-pc.ps1')), list = null) {
   if (!SEALED && !list) return; marks ??= list ? null : require('./hashes.json');
   for (const [name, want] of Object.entries(list || marks)) { let have = ''; try { have = createHash('sha256').update(readFileSync(path.join(dir, name))).digest('hex'); } catch { /* missing */ } if (have !== want) throw new Error('A file of Resource OS was changed by something else, so nothing was run. Install it again from the official page.'); }
 }
-function readPc(what, ...more) {
+// When the mouse rests on a menu entry, its reading starts already. The page then takes that answer once, if it is only a few seconds old.
+const early = new Map();
+const ahead = (what) => { const e = early.get(what); if (!e || Date.now() - e.at > 6000) { const p = readNow(what); p.catch(() => {}); early.set(what, { at: Date.now(), p }); } };
+const forget = () => early.clear(); // after a change nothing old is shown
+function readPc(what, ...more) { const e = more.length ? null : early.get(what); if (e) { early.delete(what); if (Date.now() - e.at < 8000) return e.p.catch(() => readNow(what)); } return readNow(what, ...more); }
+function readNow(what, ...more) {
   return new Promise((resolve, reject) => {
     try { sound(); } catch (e) { return reject(e); }
     execFile(POWERSHELL, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script('read-pc.ps1'), '-What', what, ...more],
@@ -88,8 +93,10 @@ const GROUPS = [
   { id: 'temp', name: 'Temporary files', why: 'Left behind by programs. Folders used in the last day are left alone.', dirs: [path.join(L, 'Temp')], olderThan: DAY, safe: true },
   { id: 'wintemp', name: 'Windows temporary files', why: 'Left behind by Windows and installers. Some are protected and will be left in place.', dirs: [path.join(W, 'Temp')], olderThan: DAY, safe: true },
   { id: 'reports', name: 'Error reports', why: 'Reports saved when a program crashed.', dirs: [path.join(L, 'Microsoft\\Windows\\WER'), path.join(P, 'Microsoft\\Windows\\WER'), path.join(L, 'CrashDumps')], safe: true },
-  { id: 'shader', name: 'Graphics cache', why: 'Rebuilt by itself. A game may load slower the first time afterwards.', dirs: [path.join(L, 'D3DSCache')], safe: false },
+  { id: 'shader', name: 'Graphics cache', why: 'Rebuilt by itself. A game may load slower the first time afterwards.', dirs: ['D3DSCache', 'NVIDIA\\DXCache', 'NVIDIA\\GLCache', 'AMD\\DxCache', 'AMD\\DxcCache', 'AMD\\VkCache', 'Intel\\ShaderCache'].map((d) => path.join(L, d)), safe: false },
   { id: 'browser', name: 'Browser cache', why: 'Close your browser first. Passwords, history and sign-ins stay.', dirs: () => browserCaches(), safe: false },
+  { id: 'appcache', name: 'App caches', why: 'Stored pictures and pages of Discord, Slack, Teams, VS Code and others. Close them first. Chats, settings and sign-ins stay.', dirs: () => appCaches(), safe: false },
+  { id: 'dev', name: 'Developer downloads', why: 'Packages kept by npm, pip, NuGet, Yarn and Gradle. They are downloaded again when a project needs them.', dirs: [path.join(L, 'npm-cache\\_cacache'), path.join(L, 'pip\\cache'), path.join(L, 'NuGet\\v3-cache'), path.join(L, 'Yarn\\Cache'), path.join(os.homedir(), '.gradle\\caches')], safe: false },
   { id: 'bin', name: 'Recycle Bin', why: 'Files you deleted. Once emptied, they cannot be brought back.', safe: false },
 ];
 // Only the stored copies of web pages. Passwords, history, bookmarks and sign-ins are in other files.
@@ -103,6 +110,9 @@ async function browserCaches(local = L) {
   for (const p of await inside(fox)) out.push(path.join(fox, p, 'cache2'));
   return out;
 }
+// Programs built like a browser keep the same kind of copies. Only these three folders, never where chats and sign-ins are.
+const APPS = ['discord', 'Slack', 'Code', 'Microsoft\\Teams', 'Notion', 'Figma', 'Postman', 'obsidian', 'WhatsApp', 'Signal'];
+const appCaches = (roam = process.env.APPDATA || '') => (roam ? APPS.flatMap((a) => ['Cache', 'Code Cache', 'GPUCache'].map((c) => path.join(roam, a, c))) : []);
 const dirsOf = async (g) => (typeof g.dirs === 'function' ? g.dirs() : g.dirs);
 const junk = () => GROUPS.map(({ id, name, why, safe }) => ({ id, name, why, safe }));
 
@@ -124,9 +134,18 @@ async function spaceSize(name) {
   return folderSize(path.join(os.homedir(), name), { deadline: Date.now() + LIMIT });
 }
 
+// Any folder on a drive of this PC, one level at a time. Only names and sizes are read, links are not followed.
+const local = (p) => typeof p === 'string' && /^[a-z]:\\/i.test(p) && !/[<>"|?*\0]/.test(p.slice(2)) && !p.slice(2).includes(':') && path.win32.normalize(p) === p;
+async function dig(dir) {
+  if (!local(dir) || (await fs.lstat(dir)).isSymbolicLink()) throw new Error('This folder cannot be shown.');
+  const list = await fs.readdir(dir, { withFileTypes: true }), files = (await Promise.all(list.filter((e) => e.isFile()).map(async (e) => { try { const s = await fs.lstat(path.join(dir, e.name)); return { name: e.name, bytes: s.size }; } catch { return null; } }))).filter(Boolean).sort((a, b) => b.bytes - a.bytes);
+  return { path: dir, folders: list.filter((e) => e.isDirectory() && !e.isSymbolicLink()).map((e) => e.name), files: files.slice(0, 12), more: { count: files.length, bytes: files.reduce((n, f) => n + f.bytes, 0) } };
+}
+const digSize = (dir) => { if (!local(dir)) throw new Error('This folder cannot be shown.'); return folderSize(dir, { deadline: Date.now() + LIMIT }); };
+
 async function builtin() {
   const have = new Set((await readPc('builtin')).map((x) => x.id.toLowerCase())); // Windows does not care about capitals in these names
   return BUILTIN.filter((b) => have.has(b.id.toLowerCase()));
 }
 
-module.exports = { sound, stale, inUse, dirsOf, browserCaches, readPc, POWERSHELL, script, cleanEnv, builtin, GROUPS, pc, junk, junkSize, space, spaceSize, folderSize, startup: () => readPc('startup'), apps: () => readPc('apps') };
+module.exports = { ahead, forget, local, dig, digSize, appCaches, sound, stale, inUse, dirsOf, browserCaches, readPc, POWERSHELL, script, cleanEnv, builtin, GROUPS, pc, junk, junkSize, space, spaceSize, folderSize, startup: () => readPc('startup'), apps: () => readPc('apps') };
