@@ -9,17 +9,18 @@ const ID = /^[A-Za-z0-9][\w.+-]{2,127}$/;
 const winget = (args, timeout) => new Promise((resolve) => execFile(WINGET, [...args, '--source', 'winget', '--disable-interactivity'], { windowsHide: true, timeout, maxBuffer: 8 * 1024 * 1024, encoding: 'utf8' }, (err, out) => resolve({ code: err ? err.code ?? 1 : 0, out: out || '' })));
 
 // winget only prints a table. The columns start where the words of its first line start, whatever the language.
-function parse(text) {
+// With `all`, programs without a newer version are kept too.
+function parse(text, all = false) {
   const lines = text.split('\n').map((l) => l.replace(/\r+$/, '').split('\r').pop()), at = lines.findIndex((l) => /^-{20,}\s*$/.test(l));
   if (at < 1) return [];
   const top = lines[at - 1], starts = (re) => [...top.matchAll(re)].map((m) => m.index + m[0].length - 1);
   let c = starts(/(?:^|\s)\S/g); if (c.length > 5) c = starts(/(?:^|\s{2,})\S/g);
-  if (c.length < 4) return [];
+  if (c.length < (all ? 3 : 4)) return [];
   const out = [];
   for (const l of lines.slice(at + 1)) {
     if (!l.trim()) break;
     const [name, id, version, next] = c.map((s, i) => l.slice(s, c[i + 1]).trim());
-    if (name && ID.test(id) && id.includes('.') && /\d/.test(next || '')) out.push({ id, name, version, next }); // a line that does not fit the table is left out
+    if (name && ID.test(id) && id.includes('.') && (all || /\d/.test(next || ''))) out.push({ id, name, version, next }); // a line that does not fit the table is left out
   }
   return out;
 }
@@ -64,4 +65,15 @@ async function download(n, dir, report = () => {}, get = fetch) {
   if (h.digest('hex') !== n.sha256) { await fs.promises.rm(part, { force: true }); throw new Error('The downloaded file is not the official one, so it was deleted. Nothing was installed.'); }
   await fs.promises.rename(part, file); return file;
 }
-module.exports = { parse, list, update, newer, self, official, download };
+// Installed programs that winget knows, so it can install them again on another PC
+async function installed() {
+  try { fs.lstatSync(WINGET); } catch { return { missing: true, items: [] }; }
+  const r = await winget(['list'], 90000), items = [...new Map(parse(r.out, true).filter((x) => !x.id.startsWith('ARP\\') && !x.id.startsWith('MSIX\\')).map((x) => [x.id, x])).values()];
+  return { items, failed: !items.length && r.code !== 0 };
+}
+async function install(id) {
+  if (!ID.test(id)) throw new Error('That is not a program name.');
+  await winget(['install', '--id', id, '--exact', '--silent', '--accept-package-agreements'], 900000);
+  return (await installed()).items.some((x) => x.id === id);
+}
+module.exports = { ID, installed, install, parse, list, update, newer, self, official, download };

@@ -100,6 +100,14 @@ module.exports = (timeline) => ({
     return { names, failed };
   },
   async update(id) { const a = await updates.update(id); return timeline.add({ kind: 'update', title: `Updated ${a.name}`, version: a.next }); },
+  // Installs programs from an opened list, one after the other. Stop works between two programs, never in the middle of one.
+  async install(list, ids, { report = () => {}, stopped = () => false } = {}) {
+    const todo = (Array.isArray(ids) ? ids : []).filter((id) => list?.includes(id)), done = [], failed = [];
+    if (!todo.length) throw new Error('Nothing was chosen.');
+    for (const id of todo) { if (stopped()) break; report({ step: done.length + failed.length + 1, steps: todo.length, name: id, part: (done.length + failed.length) / todo.length }); (await updates.install(id) ? done : failed).push(id); }
+    if (done.length) await timeline.add({ kind: 'install', title: `Installed ${done.length === 1 ? done[0] : `${done.length} programs`} from a program list` });
+    return { done, failed, stopped: stopped() };
+  },
   async trash(found, paths, bin) {
     const r = await files.remove(found, paths, bin);
     if (r.files) await timeline.add({ kind: 'trash', title: `Moved ${r.files} file${r.files === 1 ? '' : 's'} to the Recycle Bin`, bytes: r.bytes });

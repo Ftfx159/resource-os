@@ -6,7 +6,7 @@ const out = path.resolve('out'); fs.mkdirSync(out, { recursive: true });
 app.setPath('userData', fs.mkdtempSync(path.join(process.env.LOCALAPPDATA, 'ros-e2e-')));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ps = (c) => execFileSync('powershell.exe', ['-NoProfile', '-Command', `$PSModuleAutoLoadingPreference='None'; 'Microsoft.PowerShell.Management','Microsoft.PowerShell.Utility','Appx' | % { Import-Module "$PSHOME\\Modules\\$_" }; ` + c], { encoding: 'utf8' }).trim();
 const CV = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion', old = new Date(Date.now() - 3 * 86400000), T = path.join(process.env.LOCALAPPDATA, 'Temp', 'ros-e2e-files');
-setTimeout(() => { console.log('TIMED OUT'); app.exit(2); }, 560000);
+setTimeout(() => { console.log('TIMED OUT'); app.exit(2); }, 760000);
 fs.mkdirSync(T, { recursive: true }); fs.writeFileSync(path.join(T, 'old.tmp'), Buffer.alloc(3e6)); fs.utimesSync(path.join(T, 'old.tmp'), old, old); fs.writeFileSync(path.join(T, 'new.tmp'), 'keep me');
 const many = (n) => { for (let i = 0; i < n; i++) { const f = path.join(T, `many-${i}.tmp`); fs.writeFileSync(f, Buffer.alloc(2000)); fs.utimesSync(f, old, old); } }, manyLeft = () => fs.readdirSync(T).filter((f) => f.startsWith('many-')).length; many(6000);
 // a pretend newer version: our own small file, served in place of the website and GitHub
@@ -94,6 +94,31 @@ app.whenReady().then(async () => {
       try { execFileSync(wg, ['install', '--id', 'jqlang.jq', '--version', '1.7.1', '--exact', '--source', 'winget', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity'], { encoding: 'utf8', timeout: 120000 }); } catch (e) { console.log('      preparing the old program:', String(e.stdout).slice(-300)); throw e; }
       await go('updates', 500); await shot('updates'); assert.ok(await js(`Boolean(${row('jq')})`), 'the old program is listed: ' + await js(`document.querySelector('#main').textContent`)); await js(`[...document.querySelectorAll('.row')].find(r=>r.querySelector('h3').textContent.trim()==='jq').querySelector('button').click();0`); await until(`${dlg}.open`, 'question'); await press(0);
       await until(`document.querySelector('[data-page="updates"]')?.dataset.ready && ![...document.querySelectorAll('.row h3')].some(x=>x.textContent.trim()==='jq') || ${dlg}.open`, 'updated', 700); assert.ok(!(await js(`${dlg}.open`)), await js(`${dlg}.textContent`)); await go('time'); assert.ok(await js(`Boolean(${row('Updated jq')})`));
+    });
+    await step('camera history shows a program that is using the camera now', async () => {
+      const k = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\webcam\\NonPackaged\\C:#none#ros-camera.exe";
+      ps(`$k=New-Item -Path '${k}' -Force; [Microsoft.Win32.Registry]::SetValue($k.Name,'LastUsedTimeStart',[DateTime]::Now.AddMinutes(-5).ToFileTime(),'QWord'); [Microsoft.Win32.Registry]::SetValue($k.Name,'LastUsedTimeStop',[long]0,'QWord')`);
+      await go('access'); assert.match(await js(`${row('ros-camera.exe')}.textContent`), /In use now/); assert.match(await js(`document.querySelector('#main').textContent`), /Camera: in use now/); await shot('access');
+      ps(`[Microsoft.Win32.Registry]::SetValue((Get-Item -LiteralPath '${k}').Name,'LastUsedTimeStop',[DateTime]::Now.AddMinutes(-2).ToFileTime(),'QWord')`); await go('access'); assert.match(await js(`${row('ros-camera.exe')}.textContent`), /for 3 minutes/);
+    });
+    await step('internet use lists this program while it is connected', async () => {
+      const c = require('node:net').connect(443, 'github.com'); await new Promise((r, no) => { c.once('connect', r); c.once('error', no); });
+      try { await go('network'); const t = await js(`document.querySelector('#main').textContent`); assert.match(t, /electron/i); assert.match(t, /connection/); await shot('network'); } finally { c.destroy(); }
+    });
+    await step('the Windows 11 check gives an answer for every point', async () => { await go('win11'); assert.equal(await js(`document.querySelectorAll('.row .state').length`), 6); console.log('     ', await js(`[...document.querySelectorAll('.row')].map(r=>r.querySelector('.state').textContent+': '+r.querySelector('h3').textContent).join(', ')`)); await shot('win11'); });
+    await step('Ctrl+K finds a tool by what it does', async () => {
+      const key = (keyCode, modifiers = []) => { for (const type of ['keyDown', 'keyUp']) w.webContents.sendInputEvent({ type, keyCode, modifiers }); }; w.focus(); w.webContents.focus(); key('K', ['control']); await until(`document.querySelector('#jump').open`, 'quick search');
+      await js(`(()=>{const q=document.querySelector('#jump-q');q.value='tpm';q.dispatchEvent(new Event('input'))})()`); await shot('jump'); assert.equal(await js(`document.querySelectorAll('.opt').length`), 1); key('Enter'); await until(`!document.querySelector('#jump').open && document.querySelector('[data-page="win11"]')?.dataset.ready`, 'opened');
+    });
+    await step('a program list is saved, opened again, and only the missing program is installed', async () => {
+      const wg = path.join(process.env.LOCALAPPDATA, 'Microsoft\\WindowsApps\\winget.exe'); let have = true; try { fs.lstatSync(wg); } catch { have = false; }
+      if (!have) { await go('move', 500); assert.match(await js(`document.querySelector('#main').textContent`), /not on this PC/); console.log('      winget is not on this PC, so only the message was checked'); return; }
+      const f = path.join(out, 'programs.json'), d = require('electron').dialog; d.showSaveDialog = async () => ({ filePath: f }); d.showOpenDialog = async () => ({ filePaths: [f] });
+      await js(`delete once.programs;0`); await go('move', 500); await shot('move'); assert.ok(await js(`Boolean(${row('jqlang.jq')})`)); await js(`document.querySelector('.bar2 .btn').click();0`); await until(`${dlg}.open`, 'saved', 400); assert.match(await js(`${dlg}.textContent`), /List saved/); await press(0);
+      const j = JSON.parse(fs.readFileSync(f, 'utf8')); assert.ok(j.Sources[0].Packages.some((p) => p.PackageIdentifier === 'jqlang.jq')); j.Sources[0].Packages = ['jqlang.jq', 'sharkdp.hyperfine'].map((PackageIdentifier) => ({ PackageIdentifier })); fs.writeFileSync(f, JSON.stringify(j));
+      await js(`document.querySelector('.head .btn').click();0`); await until(`${row('sharkdp.hyperfine')} && ${row('jqlang.jq')}?.textContent.includes('Already here')`, 'opened', 400); await shot('move-open'); assert.match(await js(`document.querySelector('.bar2 .btn').textContent`), /Install 1 program/);
+      await js(`document.querySelector('.bar2 .btn').click();0`); await until(`${dlg}.open`, 'question'); await press(0); await until(`document.querySelector('.job.done') || ${dlg}.open`, 'installed', 900); assert.match(await js(`document.querySelector('.job')?.textContent || ${dlg}.textContent`), /1 program installed/); await wait(900); await shot('move-done');
+      await go('time'); assert.ok(await js(`Boolean(${row('Installed sharkdp.hyperfine')})`)); const v = execFileSync(wg, ['import', '-i', f, '--no-upgrade', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity'], { encoding: 'utf8', timeout: 120000 }); console.log('      winget itself reads our list:', v.trim().split(/\r?\n/).pop().trim().slice(0, 90));
     });
     const flag = () => ps(`(Get-Item '${CV}\\Explorer\\StartupApproved\\Run').GetValue('ROS Test Program')[0]`);
     await step('a startup program can be switched off', async () => { await go('startup'); await js(`${row('ROS Test Program')}.querySelector('button').click();0`); await until(`/Switch on/.test(${row('ROS Test Program')}?.textContent)`, 'off'); assert.equal(flag(), '3'); await shot('startup'); });

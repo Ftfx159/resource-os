@@ -1,11 +1,11 @@
 {
   "name": "resource-os",
   "productName": "Resource OS",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Free PC cleaner, health check and software store for Windows 10 and 11",
   "author": "FTFX Tech Solutions (OPC) Private Limited",
   "license": "MIT",
-  "homepage": "https://ftfxtechsolutions.com/operating-system/windows",
+  "homepage": "https://ftfxtechsolutions.com/resource-os/windows",
   "repository": { "type": "git", "url": "git+https://github.com/Ftfx159/resource-os.git" },
   "bugs": "https://github.com/Ftfx159/resource-os/issues",
   "private": true,
