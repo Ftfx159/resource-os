@@ -38,7 +38,7 @@ async function load(dir, cat, get = fetch, pause = 2000) {
   // the copy saved last time, else the one that came with the app
   let kept = { items: [], sections: [], saved: 0 }, offline = true;
   for (const f of [file, path.join(__dirname, 'store-data', `${cat}.json`)]) try { const c = JSON.parse(await fs.readFile(f, 'utf8')); if (c.items?.length) { kept = c; break; } } catch { /* try the next */ }
-  // the website sometimes needs longer to make a list: with nothing saved to show, ask once more
+  // the website sometimes needs longer to make a list, or is just starting again: with nothing saved to show, ask once more
   for (const last of [Boolean(kept.items.length), true]) {
     try {
       const r = await get(`${SITE}/api/resource-os/${cat}`, { signal: AbortSignal.timeout(last && !kept.items.length ? 60000 : 20000) });
@@ -49,7 +49,7 @@ async function load(dir, cat, get = fetch, pause = 2000) {
       const copy = { ...list, saved: Date.now() };
       await write(file, copy);
       return { ...copy, fresh: true, offline };
-    } catch (e) { if (e.name === 'TimeoutError') offline = false; if (last || offline) break; await new Promise((r) => setTimeout(r, pause)); }
+    } catch (e) { if (e.name === 'TimeoutError') offline = false; if (last) break; await new Promise((r) => setTimeout(r, pause)); }
   }
   return { ...kept, fresh: false, offline };
 }
