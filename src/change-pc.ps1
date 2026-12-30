@@ -1,6 +1,6 @@
 # The only script that changes something on the PC. Each run does one thing the user asked for. Prints JSON.
 param(
-  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold','flushdns','driver','restartdevice','enabledevice','chkdsk','repair','component','block','unblock','close','regclean','regback','points','pointmake','pointdrop','pointon','deep','sleepoff','sleepon','fraglook','fragrun','endquiet')][string]$What,
+  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold','flushdns','driver','restartdevice','enabledevice','chkdsk','repair','component','block','unblock','close','regclean','regback','traceclean','points','pointmake','pointdrop','pointon','deep','sleepoff','sleepon','fraglook','fragrun','endquiet')][string]$What,
   [string]$Name64, [ValidateSet('on','off')][string]$To, [string]$Key64, [ValidatePattern('^[A-Za-z0-9.]+_[a-z0-9]{13}$')][string]$Family,
   [ValidatePattern('^[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*(;[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*)*$')][string]$Set,   # adid=0;start=0,x where x = not set
   [ValidatePattern('^\d{1,9}-\d{15,20}(,\d{1,9}-\d{15,20})*$')][string]$Ids,   # process number and the moment it started
@@ -51,6 +51,7 @@ $talk = @{
     $v = Get-CimInstance Win32_Volume -Filter "DriveLetter='$env:SystemDrive'"; if ($now.max -ge 0 -and $now.max -lt $v.Capacity * 0.02) { & "$env:SystemRoot\System32\vssadmin.exe" resize shadowstorage "/for=$env:SystemDrive" "/on=$env:SystemDrive" /maxsize=5% | Out-Null; $now = Get-Points }; $now
   }
   regclean = { @{ code = 0; done = @(Remove-Entries ($Marks -split ',') $Stamp $Side) } }
+  traceclean = { @{ code = 0; done = @(Remove-Entries ($Marks -split ',') $Stamp $Side (From64 $Name64 | ConvertFrom-Json)) } }
   regback = { $n = [int]@(Restore-Entries $Stamp $Side)[-1]; if ($n -lt 0) { @{ code = 6 } } else { @{ code = 0; left = $n } } }
   deep = {
     $all = @{}; $wait = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'; $want = @($Groups -split ',')
@@ -150,7 +151,7 @@ $device = {
 }
 try {
   if ($talk.ContainsKey($What)) { . (Join-Path $PSScriptRoot 'care.ps1'); Import-Module "$PSHOME\Modules\CimCmdlets" }
-  if ($What -in 'trim','standby','combine','hold','regclean','pointdrop','fragrun') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
+  if ($What -in 'trim','standby','combine','hold','regclean','traceclean','pointdrop','fragrun') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
   switch ($What) {
     'startup' {
       # The same switch Task Manager uses: the entry stays, Windows just skips it
@@ -215,7 +216,7 @@ try {
       $more.code = $code
     }
     { $talk.ContainsKey($_) } {
-      $direct = $admin -or ($What -in 'regclean', 'regback' -and $Side -eq 'HKCU')   # a person's own entries need no permission
+      $direct = $admin -or ($What -in 'regclean', 'regback', 'traceclean' -and $Side -eq 'HKCU')   # a person's own entries need no permission
       if ($direct) {
         if ($Raised) { $c = New-Object IO.Pipes.NamedPipeClientStream '.', $Pipe, 'Out'; $c.Connect(20000); $script:way = New-Object IO.StreamWriter $c, ([Text.UTF8Encoding]::new($false)); $script:way.AutoFlush = $true }
         $r = $null; try { $r = @(& $talk[$What])[-1] } catch { if ($Raised) { try { Tell @{ result = @{ code = 8 } } } catch { }; exit 0 }; throw }

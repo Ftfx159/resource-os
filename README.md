@@ -34,7 +34,7 @@
 | **Large and duplicate files** | Finds files over 100 MB and exact copies, by kind and age. What you choose goes to the Recycle Bin, and one copy always stays. |
 | **Disk space** | Shows what fills your drives, folder by folder. |
 | **Update apps** | Finds newer versions of your installed programs through winget, Windows' own updater, and updates one or all you tick. |
-| **Installed apps** | Shows which apps you have not opened for months, if Windows keeps notes about that. Uninstalls programs, then shows folders they left behind. |
+| **Installed apps** | Shows which apps you have not opened for months, if Windows keeps notes about that. Uninstalls programs, then lists what they left behind: folders, shortcuts, services, scheduled tasks, firewall rules and registry entries. You choose what goes. Files go to the Recycle Bin, the rest is copied first and can be undone. |
 | **Startup** | Shows what opens with Windows, how much memory and processor time each one takes, and which entries point to nothing. Switches them off without removing them. |
 | **Restore points** | Shows Windows' restore points, makes a new one, and deletes older ones. The newest always stays. |
 | **Ads and privacy** | Switches off suggestions, ads and tracking in Windows. |
