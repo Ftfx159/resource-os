@@ -1,7 +1,7 @@
 const { app, BrowserWindow, nativeTheme, ipcMain, shell, Menu, dialog, Notification, powerMonitor, Tray, screen, clipboard } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const os = require('node:os');
+const os = require('node:os'), { existsSync } = require('node:fs'), disks = require('./disks');
 const { pathToFileURL } = require('node:url');
 const checks = require('./checks');
 const write = require('./save');
@@ -35,14 +35,14 @@ handle('junkSize', async (id) => (sizes[id] = await checks.junkSize(id)));
 handle('stop', () => { stop = true; });
 for (const n of ['pc', 'junk', 'startup', 'apps', 'builtin', 'space', 'spaceSize']) handle(n, (...a) => checks[n](...a));
 // These report how far they are and can be stopped. Two at once would mix up their numbers and their Stop buttons.
-const LONG = new Set(['clean', 'install', 'updateAll', 'update', 'debloat', 'undo', 'trash', 'leftovers', 'deep', 'fragRun']), ONE = 'Something else is still running. Wait until it is finished, then try again.'; let running = false;
-for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'debloat', 'keep', 'undo', 'memory', 'leftovers', 'fix', 'driver', 'makerTool', 'close', 'block', 'component', 'updateAll', 'points', 'pointOn', 'pointMake', 'pointDrop', 'pointRoom', 'registry', 'deep', 'sleepFile', 'fragLook', 'fragRun', 'browserClean', 'addon', 'siteQuiet']) handle('do:' + n, async (...a) => {
+const LONG = new Set(['clean', 'install', 'updateAll', 'update', 'debloat', 'undo', 'trash', 'leftovers', 'deep', 'fragRun', 'disk']), ONE = 'Something else is still running. Wait until it is finished, then try again.'; let running = false;
+for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'debloat', 'keep', 'undo', 'memory', 'leftovers', 'fix', 'driver', 'makerTool', 'close', 'block', 'component', 'updateAll', 'points', 'pointOn', 'pointMake', 'pointDrop', 'pointRoom', 'registry', 'deep', 'sleepFile', 'fragLook', 'fragRun', 'browserClean', 'addon', 'siteQuiet', 'disk', 'admin']) handle('do:' + n, async (...a) => {
   if (!CAN_CHANGE) return { error: 'This is a test copy, so nothing on this PC was changed.' };
   const long = LONG.has(n); if (long && running) return { error: ONE };
   try {
     if (long) { running = true; stop = false; spoke = 0; } let moved = 0;
     const bin = async (p) => { await shell.trashItem(p); bar({ files: ++moved, part: moved / a[0].length }); };
-    const done = await (n === 'install' ? actions.install(kit, a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'updateAll' ? actions.updateAll(a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'block' ? (onlineNow.has(a[0]) ? actions.block(a[0], Boolean(a[1]), onlineNow.get(a[0])) : Promise.reject(new Error('Look again first, then choose the program.'))) : n === 'fix' ? fix(a[0]) : n === 'driver' ? actions.driver(offers.filter((o) => Array.isArray(a[0]) && a[0].includes(o.id))) : n === 'makerTool' ? actions.makerTool(makers.some((m) => m.id === a[0]) ? drivers.TOOLS[a[0]] : null) : n === 'trash' ? actions.trash(found, a[0], bin) : n === 'leftovers' ? actions.leftovers(last, a[0], bin) : n === 'clean' ? actions.clean(a[0], { sizes, report: bar, stopped: () => stop }) : ['browserClean', 'addon', 'siteQuiet'].includes(n) ? actions[n](...a, lastBrowsers) : n === 'deep' ? actions.deep(a[0], { report: (d) => tell('progress', d) }) : n === 'fragRun' ? actions.fragRun(a[0], a[1], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'debloat' || n === 'undo' ? actions[n](a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : actions[n](...a));
+    const done = await (n === 'install' ? actions.install(kit, a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'updateAll' ? actions.updateAll(a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'block' ? (onlineNow.has(a[0]) ? actions.block(a[0], Boolean(a[1]), onlineNow.get(a[0])) : Promise.reject(new Error('Look again first, then choose the program.'))) : n === 'fix' ? fix(a[0]) : n === 'driver' ? actions.driver(offers.filter((o) => Array.isArray(a[0]) && a[0].includes(o.id))) : n === 'makerTool' ? actions.makerTool(makers.some((m) => m.id === a[0]) ? drivers.TOOLS[a[0]] : null) : n === 'trash' ? actions.trash(found, a[0], bin) : n === 'leftovers' ? actions.leftovers(last, a[0], bin) : n === 'clean' ? actions.clean(a[0], { sizes, report: bar, stopped: () => stop }) : ['browserClean', 'addon', 'siteQuiet'].includes(n) ? actions[n](...a, lastBrowsers) : n === 'disk' ? actions.disk(a[0], { report: (d) => tell('progress', d) }) : n === 'admin' ? actions.admin(a[0], a[1]) : n === 'deep' ? actions.deep(a[0], { report: (d) => tell('progress', d) }) : n === 'fragRun' ? actions.fragRun(a[0], a[1], { report: (d) => tell('progress', d), stopped: () => stop }) : n === 'debloat' || n === 'undo' ? actions[n](a[0], { report: (d) => tell('progress', d), stopped: () => stop }) : actions[n](...a));
     if (n === 'trash' && found) { const gone = new Set(done.gone); found = { ...found, big: found.big.filter((f) => !gone.has(f.path)), groups: found.groups.map((g) => g.filter((f) => !gone.has(f.path))).filter((g) => g.length > 1) }; }
     if (n === 'uninstall') last = done.gone ? done : null;
     if (n === 'leftovers') last = null;
@@ -54,6 +54,11 @@ handle('privacy', () => privacy.list(checks.readPc));
 // Care for Windows: what is there, without changing anything
 let lastBrowsers = null;
 for (const n of ['dead', 'volumes']) handle(n, () => checks.readPc(n)); handle('guard', async () => (await checks.readPc('guard'))[0]);
+handle('disks', async () => disks.shape((await checks.readPc('disks'))[0] || {}));
+for (const n of ['services', 'tasks']) handle(n, () => checks.readPc(n)); handle('people', async () => (await checks.readPc('people'))[0]);
+// Windows' own tools. Only these, only from Windows' own folder, and only the ones this Windows has.
+const SYS = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32'), TOOLS = { diskmgmt: 'diskmgmt.msc', devmgmt: 'devmgmt.msc', eventvwr: 'eventvwr.msc', services: 'services.msc', taskschd: 'taskschd.msc', compmgmt: 'compmgmt.msc', lusrmgr: 'lusrmgr.msc', gpedit: 'gpedit.msc', secpol: 'secpol.msc', wf: 'wf.msc', perfmon: 'perfmon.exe', resmon: 'resmon.exe', msinfo32: 'msinfo32.exe', taskmgr: 'Taskmgr.exe', fsmgmt: 'fsmgmt.msc', certmgr: 'certmgr.msc' };
+handle('tools', () => Object.keys(TOOLS).filter((k) => existsSync(path.join(SYS, TOOLS[k])))); handle('tool', async (k) => Object.hasOwn(TOOLS, k) && !(await shell.openPath(path.join(SYS, TOOLS[k]))));
 handle('deepLook', async () => Object.fromEntries((await checks.readPc('deep')).map((x) => [x.id, x])));
 handle('browsers', async () => { lastBrowsers = await browsers.look(); return lastBrowsers.map((b) => ({ ...b, exe: undefined, profiles: b.profiles.map((p) => ({ ...p, addons: p.addons.map(({ files: _f, marks, ...a }) => ({ ...a, all: marks.some((m) => m.all) })) })) })); });
 handle('goBack', async () => !(await shell.openPath(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32\\rstrui.exe')))); // Windows' own window for going back. Only opened this way Windows can ask for permission.
@@ -141,7 +146,7 @@ handle('link', (k) => { if (Object.hasOwn(LINKS, k)) return shell.openExternal(L
 handle('findFiles', async (again) => (found = (!again && found) || await files.scan(['desktop', 'documents', 'downloads', 'music', 'pictures', 'videos'].map((n) => app.getPath(n)), { report: (d) => bar({ ...d, finding: true }) })));
 handle('showFile', (p) => { if (found && [...found.big, ...found.groups.flat()].some((f) => f.path === p)) shell.showItemInFolder(p); });
 handle('timeline', () => timeline.list());
-handle('settings', (page) => { if (['startupapps', 'privacy-webcam', 'privacy-microphone', 'privacy-location', 'windowsupdate-optionalupdates', 'appsfeatures', 'storagesense'].includes(page)) return shell.openExternal('ms-settings:' + page); });
+handle('settings', (page) => { if (['startupapps', 'privacy-webcam', 'privacy-microphone', 'privacy-location', 'windowsupdate-optionalupdates', 'appsfeatures', 'storagesense', 'otherusers'].includes(page)) return shell.openExternal('ms-settings:' + page); });
 handle('store', (cat) => store.load(app.getPath('userData'), cat));
 handle('categories', () => store.CATEGORIES);
 let lastCheckup = null;

@@ -986,6 +986,63 @@ Restore points are switched off for this drive. The ones below are older.|Wieder
 Keep them longer|Länger behalten|Les garder plus longtemps|長く残す|더 오래 보관|इन्हें ज़्यादा समय तक रखें|Conservarlos más tiempo|Mantê-los por mais tempo
 With more space, Windows keeps more points before it deletes the oldest. Now it is {0}.|Mit mehr Platz behält Windows mehr Punkte, bevor es die ältesten löscht. Jetzt sind es {0}.|Avec plus d’espace, Windows garde plus de points avant de supprimer les plus anciens. Actuellement : {0}.|容量を増やすと、古いものを削除する前により多くのポイントを残せます。現在は {0} です。|공간이 많으면 Windows가 가장 오래된 지점을 삭제하기 전에 더 많이 보관합니다. 현재 {0}입니다.|ज़्यादा जगह होने पर Windows सबसे पुराने हटाने से पहले ज़्यादा पॉइंट रखता है। अभी {0} है।|Con más espacio, Windows conserva más puntos antes de eliminar los más antiguos. Ahora son {0}.|Com mais espaço, o Windows mantém mais pontos antes de excluir os mais antigos. Agora são {0}.
 Only an administrator can see all of it. The size is known afterwards.|Nur ein Administrator sieht alles. Die Größe steht erst danach fest.|Seul un administrateur peut tout voir. La taille est connue ensuite.|すべてを見られるのは管理者だけです。サイズは後でわかります。|관리자만 모두 볼 수 있습니다. 크기는 나중에 알 수 있습니다.|सब कुछ सिर्फ़ एडमिन देख सकता है। आकार बाद में पता चलता है।|Solo un administrador puede verlo todo. El tamaño se sabe después.|Só um administrador vê tudo. O tamanho é conhecido depois.
+Disks and partitions|Datenträger|Disques et partitions|ディスクとパーティション|디스크 및 파티션|डिस्क और पार्टिशन|Discos y particiones|Discos e partições
+Admin console|Admin-Konsole|Console d’administration|管理コンソール|관리 콘솔|एडमिन कंसोल|Consola de administración|Console de administração
+Every disk in this PC and the drives on it. Make a drive larger or smaller, split it, or make a new one.|Alle Festplatten in diesem PC und ihre Laufwerke. Vergrößern, verkleinern, teilen oder neu anlegen.|Tous les disques de ce PC et leurs lecteurs. Agrandissez, réduisez, divisez ou créez un lecteur.|この PC のすべてのディスクとドライブです。サイズの変更、分割、新規作成ができます。|이 PC의 모든 디스크와 드라이브입니다. 크기 변경, 나누기, 새로 만들기를 할 수 있습니다.|इस PC की हर डिस्क और उसकी ड्राइव। ड्राइव को बड़ा या छोटा करें, बाँटें या नई बनाएँ।|Todos los discos de este PC y sus unidades. Agrande, reduzca, divida o cree una unidad.|Todos os discos deste PC e suas unidades. Aumente, diminua, divida ou crie uma unidade.
+Disk|Datenträger|Disque|ディスク|디스크|डिस्क|Disco|Disco
+File system|Dateisystem|Système de fichiers|ファイル システム|파일 시스템|फ़ाइल सिस्टम|Sistema de archivos|Sistema de arquivos
+Disks|Festplatten|Disques|ディスク|디스크|डिस्क|Discos|Discos
+Free in all drives|Frei auf allen Laufwerken|Libre sur tous les lecteurs|全ドライブの空き|모든 드라이브의 여유 공간|सभी ड्राइव में खाली|Libre en todas las unidades|Livre em todas as unidades
+Hidden part|Versteckter Teil|Partie cachée|隠し領域|숨겨진 부분|छिपा हिस्सा|Parte oculta|Parte oculta
+Drive without a letter|Laufwerk ohne Buchstaben|Lecteur sans lettre|文字のないドライブ|문자가 없는 드라이브|बिना अक्षर की ड्राइव|Unidad sin letra|Unidade sem letra
+No fault reported|Kein Fehler gemeldet|Aucun défaut signalé|異常の報告なし|보고된 오류 없음|कोई खराबी नहीं बताई गई|Sin fallos notificados|Nenhuma falha relatada
+Reports a fault|Meldet einen Fehler|Signale un défaut|異常を報告|오류 보고됨|खराबी बता रही है|Notifica un fallo|Relata uma falha
+Windows is on this drive.|Windows ist auf diesem Laufwerk.|Windows est sur ce lecteur.|このドライブに Windows があります。|이 드라이브에 Windows가 있습니다.|Windows इस ड्राइव पर है।|Windows está en esta unidad.|O Windows está nesta unidade.
+Larger or smaller|Größer oder kleiner|Agrandir ou réduire|大きく・小さく|크게 또는 작게|बड़ा या छोटा|Más grande o más pequeña|Maior ou menor
+New size|Neue Größe|Nouvelle taille|新しいサイズ|새 크기|नया आकार|Nuevo tamaño|Novo tamanho
+Move the slider to choose a new size.|Wählen Sie mit dem Regler eine neue Größe.|Déplacez le curseur pour choisir une taille.|スライダーでサイズを選んでください。|슬라이더로 새 크기를 고르세요.|नया आकार चुनने के लिए स्लाइडर चलाएँ।|Mueva el control para elegir un tamaño.|Mova o controle para escolher um tamanho.
+{0} grows by {1}.|{0} wird um {1} größer.|{0} grandit de {1}.|{0} は {1} 大きくなります。|{0} 드라이브가 {1} 커집니다.|{0} {1} बड़ी होगी।|{0} crece {1}.|{0} aumenta {1}.
+{0} gets smaller by {1}. That space becomes free.|{0} wird um {1} kleiner. Dieser Platz wird frei.|{0} diminue de {1}. Cet espace devient libre.|{0} は {1} 小さくなり、その分が空き領域になります。|{0} 드라이브가 {1} 작아지고 그만큼 비게 됩니다.|{0} {1} छोटी होगी। वह जगह खाली हो जाएगी।|{0} se reduce {1}. Ese espacio queda libre.|{0} diminui {1}. Esse espaço fica livre.
+Change the size|Größe ändern|Changer la taille|サイズを変更|크기 변경|आकार बदलें|Cambiar el tamaño|Alterar o tamanho
+Change the size of this drive?|Größe dieses Laufwerks ändern?|Changer la taille de ce lecteur ?|このドライブのサイズを変更しますか？|이 드라이브의 크기를 변경할까요?|इस ड्राइव का आकार बदलें?|¿Cambiar el tamaño de esta unidad?|Alterar o tamanho desta unidade?
+Your files stay. A backup of important files is still wise, as before every change to a disk. Plug a laptop in and do not switch the PC off until it is done.|Ihre Dateien bleiben. Eine Sicherung wichtiger Dateien ist trotzdem ratsam. Schließen Sie einen Laptop an den Strom an und schalten Sie den PC nicht aus, bis alles fertig ist.|Vos fichiers restent. Une sauvegarde des fichiers importants reste prudente. Branchez l’ordinateur portable et n’éteignez pas le PC avant la fin.|ファイルはそのまま残ります。それでも大切なファイルのバックアップをおすすめします。ノート PC は電源につなぎ、終わるまで電源を切らないでください。|파일은 그대로 남습니다. 그래도 중요한 파일은 백업해 두세요. 노트북은 전원에 연결하고 끝날 때까지 PC를 끄지 마세요.|आपकी फ़ाइलें रहेंगी। फिर भी ज़रूरी फ़ाइलों का बैकअप रखें। लैपटॉप को बिजली से जोड़ें और काम पूरा होने तक PC बंद न करें।|Sus archivos se quedan. Aun así conviene una copia de los importantes. Enchufe el portátil y no apague el PC hasta que termine.|Seus arquivos ficam. Ainda assim, faça backup dos importantes. Ligue o notebook na tomada e não desligue o PC até terminar.
+Why it cannot get larger|Warum es nicht größer werden kann|Pourquoi il ne peut pas grandir|大きくできない理由|커질 수 없는 이유|यह बड़ी क्यों नहीं हो सकती|Por qué no puede crecer|Por que não pode aumentar
+Make two drives out of one|Aus einem Laufwerk zwei machen|Faire deux lecteurs d’un seul|1 つのドライブを 2 つに|드라이브 하나를 둘로|एक ड्राइव की दो बनाएँ|Hacer dos unidades de una|Fazer duas unidades de uma
+Size of the new drive|Größe des neuen Laufwerks|Taille du nouveau lecteur|新しいドライブのサイズ|새 드라이브의 크기|नई ड्राइव का आकार|Tamaño de la nueva unidad|Tamanho da nova unidade
+Split the drive|Laufwerk teilen|Diviser le lecteur|ドライブを分割|드라이브 나누기|ड्राइव बाँटें|Dividir la unidad|Dividir a unidade
+Make a new drive|Neues Laufwerk anlegen|Créer un lecteur|新しいドライブを作成|새 드라이브 만들기|नई ड्राइव बनाएँ|Crear una unidad|Criar uma unidade
+Make the drive|Laufwerk anlegen|Créer le lecteur|ドライブを作成|드라이브 만들기|ड्राइव बनाएँ|Crear la unidad|Criar a unidade
+Name and letter|Name und Buchstabe|Nom et lettre|名前と文字|이름과 문자|नाम और अक्षर|Nombre y letra|Nome e letra
+Erase or delete this drive|Laufwerk löschen oder entfernen|Effacer ou supprimer ce lecteur|このドライブを消去・削除|이 드라이브 지우기 또는 삭제|इस ड्राइव को मिटाएँ या हटाएँ|Borrar o eliminar esta unidad|Apagar ou excluir esta unidade
+Erase this drive?|Dieses Laufwerk löschen?|Effacer ce lecteur ?|このドライブを消去しますか？|이 드라이브를 지울까요?|इस ड्राइव को मिटाएँ?|¿Borrar esta unidad?|Apagar esta unidade?
+Delete this drive?|Dieses Laufwerk entfernen?|Supprimer ce lecteur ?|このドライブを削除しますか？|이 드라이브를 삭제할까요?|इस ड्राइव को हटाएँ?|¿Eliminar esta unidad?|Excluir esta unidade?
+Everything on {0} is lost for good: {1} in use. It does not go to the Recycle Bin, and there is no undo.|Alles auf {0} geht endgültig verloren: {1} belegt. Es landet nicht im Papierkorb und lässt sich nicht rückgängig machen.|Tout ce qui est sur {0} est perdu définitivement : {1} utilisés. Rien ne va dans la Corbeille et il n’y a pas de retour possible.|{0} の内容（使用中 {1}）は完全に失われます。ごみ箱には入らず、元に戻せません。|{0}의 모든 내용({1} 사용 중)이 영구히 사라집니다. 휴지통으로 가지 않으며 되돌릴 수 없습니다.|{0} पर सब कुछ हमेशा के लिए चला जाएगा: {1} इस्तेमाल में है। यह रीसायकल बिन में नहीं जाता और वापस नहीं आ सकता।|Todo lo que hay en {0} se pierde para siempre: {1} en uso. No va a la Papelera y no se puede deshacer.|Tudo em {0} será perdido para sempre: {1} em uso. Não vai para a Lixeira e não pode ser desfeito.
+Type {0} to go on|Zum Fortfahren {0} eingeben|Tapez {0} pour continuer|続けるには {0} と入力|계속하려면 {0} 입력|आगे बढ़ने के लिए {0} लिखें|Escriba {0} para continuar|Digite {0} para continuar
+Planned tasks|Geplante Aufgaben|Tâches planifiées|予定されたタスク|예약된 작업|तय किए गए काम|Tareas programadas|Tarefas agendadas
+Accounts and sharing|Konten und Freigaben|Comptes et partages|アカウントと共有|계정 및 공유|खाते और साझा फ़ोल्डर|Cuentas y recursos compartidos|Contas e compartilhamentos
+Windows tools|Windows-Werkzeuge|Outils de Windows|Windows のツール|Windows 도구|Windows के टूल|Herramientas de Windows|Ferramentas do Windows
+From other programs|Von anderen Programmen|D’autres programmes|他のプログラム|다른 프로그램|दूसरे प्रोग्रामों की|De otros programas|De outros programas
+Running|Läuft|En cours|実行中|실행 중|चल रही है|En marcha|Em execução
+Stop this service?|Diesen Dienst anhalten?|Arrêter ce service ?|このサービスを停止しますか？|이 서비스를 중지할까요?|यह सेवा रोकें?|¿Detener este servicio?|Parar este serviço?
+With Windows|Mit Windows|Avec Windows|Windows と同時|Windows와 함께|Windows के साथ|Con Windows|Com o Windows
+Only when needed|Nur bei Bedarf|Seulement si nécessaire|必要なときだけ|필요할 때만|सिर्फ़ ज़रूरत पर|Solo si hace falta|Só quando necessário
+Full rights|Volle Rechte|Tous les droits|すべての権限|모든 권한|पूरे अधिकार|Todos los permisos|Todos os direitos
+Ordinary rights|Normale Rechte|Droits ordinaires|通常の権限|일반 권한|सामान्य अधिकार|Permisos normales|Direitos comuns
+{0} in all|{0} insgesamt|{0} au total|合計 {0}|전체 {0}|कुल {0}|{0} en total|{0} no total
+of {0}|von {0}|sur {0}|全 {0}|총 {0} 중|{0} में से|de {0}|de {0}
+Size|Größe|Taille|サイズ|크기|आकार|Tamaño|Tamanho
+Free|Frei|Libre|空き|여유|खाली|Libre|Livre
+Letter|Buchstabe|Lettre|文字|문자|अक्षर|Letra|Letra
+New letter|Neuer Buchstabe|Nouvelle lettre|新しい文字|새 문자|नया अक्षर|Letra nueva|Nova letra
+Name (optional)|Name (freiwillig)|Nom (facultatif)|名前（任意）|이름(선택)|नाम (वैकल्पिक)|Nombre (opcional)|Nome (opcional)
+Rename|Umbenennen|Renommer|名前を変更|이름 바꾸기|नाम बदलें|Cambiar nombre|Renomear
+Change the letter|Buchstaben ändern|Changer la lettre|文字を変更|문자 변경|अक्षर बदलें|Cambiar la letra|Alterar a letra
+Set up this disk|Datenträger einrichten|Préparer ce disque|このディスクを準備|이 디스크 준비|इस डिस्क को तैयार करें|Preparar este disco|Preparar este disco
+Services, planned tasks, accounts and Windows’ own tools in one place. Looking changes nothing. Windows asks before every change.|Dienste, geplante Aufgaben, Konten und Windows-Werkzeuge an einem Ort. Ansehen ändert nichts. Vor jeder Änderung fragt Windows.|Services, tâches planifiées, comptes et outils de Windows au même endroit. Regarder ne change rien. Windows demande avant chaque changement.|サービス、タスク、アカウント、Windows のツールを 1 か所に。見るだけでは何も変わりません。変更の前に Windows が確認します。|서비스, 예약된 작업, 계정, Windows 도구를 한곳에서. 보기만 하면 아무것도 바뀌지 않으며, 변경 전에는 Windows가 묻습니다.|सेवाएँ, तय काम, खाते और Windows के टूल एक जगह। देखने से कुछ नहीं बदलता। हर बदलाव से पहले Windows पूछता है।|Servicios, tareas, cuentas y herramientas de Windows en un solo lugar. Mirar no cambia nada. Windows pregunta antes de cada cambio.|Serviços, tarefas, contas e ferramentas do Windows em um só lugar. Olhar não muda nada. O Windows pergunta antes de cada mudança.
+Search services|Dienste suchen|Rechercher un service|サービスを検索|서비스 검색|सेवाएँ खोजें|Buscar servicios|Procurar serviços
+Search planned tasks|Geplante Aufgaben suchen|Rechercher une tâche|タスクを検索|작업 검색|तय काम खोजें|Buscar tareas|Procurar tarefas
+Switched on|Eingeschaltet|Activées|オン|켜짐|चालू हैं|Activadas|Ativadas
+{0} found|{0} gefunden|{0} trouvés|{0} 件|{0}개 찾음|{0} मिले|{0} encontrados|{0} encontrados
 `.trim().split('\n').map((l) => l.split('|'));
 let spoken = 'en', words = new Map();
 // Dates follow the chosen language. For English they stay the way this PC writes them.
