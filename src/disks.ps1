@@ -108,8 +108,8 @@ function Find-Tasks {
     [pscustomobject]@{ id = [string]$x.Path; name = [string]$x.Name; on = [bool]$x.Enabled; file = $exe; last = (& $ms $x.LastRunTime); next = (& $ms $x.NextRunTime); end = [long]$x.LastTaskResult } } }
 }
 function Find-People {
-  $full = @(); try { $g = [string](New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value.Split('\')[-1]; $full = @(([ADSI]"WinNT://$env:COMPUTERNAME/$g,group").Invoke('Members') | ForEach-Object { ([string]$_.GetType().InvokeMember('AdsPath', 'GetProperty', $null, $_, $null)) -replace '^WinNT://', '' }) } catch { }
-  $us = @(Get-CimInstance Win32_UserAccount -Filter 'LocalAccount=True' | ForEach-Object { $n = [string]$_.Name; $at = 0; try { $l = ([ADSI]"WinNT://$env:COMPUTERNAME/$n,user").LastLogin.Value; if ($l) { $at = [DateTimeOffset]::new([datetime]$l).ToUnixTimeMilliseconds() } } catch { }
+  $full = @(); try { $g = [string](New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value.Split('\')[-1]; $full = @(([ADSI]"WinNT://./$g,group").Invoke('Members') | ForEach-Object { ([string]$_.GetType().InvokeMember('AdsPath', 'GetProperty', $null, $_, $null)) -replace '^WinNT://', '' }) } catch { }
+  $us = @(Get-CimInstance Win32_UserAccount -Filter 'LocalAccount=True' | ForEach-Object { $n = [string]$_.Name; $at = 0; try { $l = ([ADSI]"WinNT://./$n,user").LastLogin.Value; if ($l) { $at = [DateTimeOffset]::new([datetime]$l).ToUnixTimeMilliseconds() } } catch { }
     [pscustomobject]@{ name = $n; full = [string]$_.FullName; on = -not $_.Disabled; admin = [bool]@($full | Where-Object { ($_ -split '/')[-1] -eq $n -and $_ -like "*$env:COMPUTERNAME/$n" }).Count; last = $at; me = $n -eq $env:USERNAME; guest = ([string]$_.SID).EndsWith('-501') } })
   $sh = @(Get-CimInstance Win32_Share | ForEach-Object { [pscustomobject]@{ name = [string]$_.Name; path = [string]$_.Path; own = [bool]([long]$_.Type -band 2147483648); text = [string]$_.Description } })
   [pscustomobject]@{ people = $us; shares = $sh; known = $full.Count -gt 0 }
