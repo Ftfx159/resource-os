@@ -194,9 +194,10 @@ function Measure-Old([string]$path, [int]$days, [string]$names, [bool]$drop) {
 function Get-Kind([string]$letter) {
   if ($env:GITHUB_ACTIONS -eq 'true' -and $env:ROS_KIND) { return $env:ROS_KIND }   # GitHub's PCs have no hard drive, so the test has to name one
   switch ([Ros]::Seeks($letter)) { 0 { 'ssd' } 1 { 'hdd' } default { '' } } }
-# Whether Windows keeps restore points for its own drive. $null when this Windows has none at all.
+# Whether Windows keeps restore points for its own drive: 'on', 'off', or 'none' when this Windows has none at all.
+# Without administrator rights Windows refuses to say. Then the answer is 'unknown', never 'off'.
 function Get-Guard {
-  if (-not (Test-Path "$env:SystemRoot\System32\rstrui.exe")) { return $null }
-  $k = (Open-Hive 'HKLM').OpenSubKey('SOFTWARE\Microsoft\Windows NT\CurrentVersion\SPP\Clients'); $v = if ($k) { @($k.GetValue('{09F7EDC5-294E-4180-AF6A-FB0E6A0E9513}')) } else { @() }
-  @($v | Where-Object { [string]$_ -like "*:$($env:SystemDrive[0])%3A*" -or [string]$_ -like "*($($env:SystemDrive[0])%3A)*" -or [string]$_ -like "*($env:SystemDrive)*" }).Count -gt 0
+  if (-not (Test-Path "$env:SystemRoot\System32\rstrui.exe")) { return 'none' }
+  try { $k = (Open-Hive 'HKLM').OpenSubKey('SOFTWARE\Microsoft\Windows NT\CurrentVersion\SPP\Clients'); $v = if ($k) { @($k.GetValue('{09F7EDC5-294E-4180-AF6A-FB0E6A0E9513}')) } else { @() }
+    if (@($v | Where-Object { [string]$_ -like "*:$($env:SystemDrive[0])%3A*" -or [string]$_ -like "*($($env:SystemDrive[0])%3A)*" -or [string]$_ -like "*($env:SystemDrive)*" }).Count) { 'on' } else { 'off' } } catch { 'unknown' }
 }

@@ -11,7 +11,7 @@ const leftovers = require('./leftovers');
 const os = require('node:os'), browsers = require('./browsers'), { spawn } = require('node:child_process');
 
 // What the numbers of change-pc.ps1 mean
-const WHY = { 20: 'This Windows has no restore points.', 21: 'Restore points are switched off. Switch them on first.', 22: 'Your company or school has switched restore points off.', 23: 'This drive has no moving parts. Defragmenting would only wear it out.', 3: 'Windows did not allow this.', 6: 'It is not there any more. Look again.', 7: 'The download did not finish. Check your internet connection and try again.', 8: 'Windows could not finish this. Restart the PC and try again.', 14: 'Some were installed, but not all. Look again to see which are left.', 9: 'Windows is installing something else. Try again in a few minutes.', 13: 'Windows found damaged files that it could not repair. Settings, System, Recovery offers “Fix problems using Windows Update”.' };
+const WHY = { 20: 'This Windows has no restore points.', 21: 'Restore points are switched off. Switch them on first.', 22: 'Your company or school has switched restore points off.', 24: 'Windows did not hand over the list of restore points. Wait a minute and try again.', 23: 'This drive has no moving parts. Defragmenting would only wear it out.', 3: 'Windows did not allow this.', 6: 'It is not there any more. Look again.', 7: 'The download did not finish. Check your internet connection and try again.', 8: 'Windows could not finish this. Restart the PC and try again.', 14: 'Some were installed, but not all. Look again to see which are left.', 9: 'Windows is installing something else. Try again in a few minutes.', 13: 'Windows found damaged files that it could not repair. Settings, System, Recovery offers “Fix problems using Windows Update”.' };
 const FIX = {
   dns: { what: 'flushdns', title: 'Cleared the saved website addresses', text: 'The saved answers are gone. Windows asks for fresh ones from now on.' },
   chkdsk: { what: 'chkdsk', title: 'Checked the file system', text: 'Windows checked the drive and found no damage.' },
@@ -118,8 +118,9 @@ async function appsBack(ids, report = () => {}) {
 module.exports = (timeline, hold = '') => ({
   // Restore points: looking at them already needs permission, that is how Windows guards them
   async points() { return right(await changePc('-What', 'points')); },
-  async pointOn() { const r = right(await changePc('-What', 'pointon')); await timeline.add({ kind: 'point', title: 'Switched restore points on' }); return r; },
+  async pointOn() { const r = right(await changePc('-What', 'pointon')); if (!r.same) await timeline.add({ kind: 'point', title: 'Switched restore points on' }); return r; },
   async pointMake(name) { const text = String(name || '').trim().slice(0, 60) || 'Resource OS', r = right(await changePc('-What', 'pointmake', '-Name64', b64(text))); await timeline.add({ kind: 'point', title: `Made a restore point: ${text}` }); return r; },
+  async pointRoom() { const r = right(await changePc('-What', 'pointroom')); await timeline.add({ kind: 'point', title: 'Set aside more room for restore points' }); return r; },
   async pointDrop(seqs) {
     const l = (Array.isArray(seqs) ? seqs : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 200); if (!l.length) throw new Error('Nothing was chosen.');
     const r = right(await changePc('-What', 'pointdrop', '-Seq', l.join(','))), n = l.length - r.kept; if (n < 1) throw new Error('Windows kept them. The newest restore point always stays.');

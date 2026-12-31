@@ -1,6 +1,6 @@
 # The only script that changes something on the PC. Each run does one thing the user asked for. Prints JSON.
 param(
-  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold','flushdns','driver','restartdevice','enabledevice','chkdsk','repair','component','block','unblock','close','regclean','regback','traceclean','points','pointmake','pointdrop','pointon','deep','sleepoff','sleepon','fraglook','fragrun','endquiet')][string]$What,
+  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold','flushdns','driver','restartdevice','enabledevice','chkdsk','repair','component','block','unblock','close','regclean','regback','traceclean','points','pointmake','pointdrop','pointon','pointroom','deep','sleepoff','sleepon','fraglook','fragrun','endquiet')][string]$What,
   [string]$Name64, [ValidateSet('on','off')][string]$To, [string]$Key64, [ValidatePattern('^[A-Za-z0-9.]+_[a-z0-9]{13}$')][string]$Family,
   [ValidatePattern('^[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*(;[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*)*$')][string]$Set,   # adid=0;start=0,x where x = not set
   [ValidatePattern('^\d{1,9}-\d{15,20}(,\d{1,9}-\d{15,20})*$')][string]$Ids,   # process number and the moment it started
@@ -30,7 +30,7 @@ function Tell($o) { $l = ConvertTo-Json $o -Compress -Depth 6; if ($script:way) 
 $talk = @{
   points = { Get-Points }
   pointmake = {
-    if (-not (Get-Guard)) { return @{ code = 21 } }; $old = @((Get-Points).list | ForEach-Object { $_.seq }); $text = ((From64 $Name64) -replace '[\x00-\x1f"]', '').Trim(); if ($text.Length -gt 60) { $text = $text.Substring(0, 60) }
+    if ((Get-Guard) -eq 'off') { return @{ code = 21 } }; $was0 = Get-Points; if ($was0.code) { return $was0 }; $old = @($was0.list | ForEach-Object { $_.seq }); $text = ((From64 $Name64) -replace '[\x00-\x1f"]', '').Trim(); if ($text.Length -gt 60) { $text = $text.Substring(0, 60) }
     # Windows makes at most one a day unless this value says otherwise. What was there before comes back.
     $k = (Open-Hive 'HKLM').OpenSubKey('SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore', $true); $n = 'SystemRestorePointCreationFrequency'; $was = $k.GetValue($n)
     try { $k.SetValue($n, 0, 'DWord'); $r = Invoke-CimMethod -Namespace root/default -ClassName SystemRestore -MethodName CreateRestorePoint -Arguments @{ Description = $text; RestorePointType = [uint32]12; EventType = [uint32]100 } }
@@ -40,15 +40,22 @@ $talk = @{
     if (-not $new) { $now.code = 8 }; $now
   }
   pointdrop = {
-    $have = @((Get-Points).list | ForEach-Object { [int]$_.seq }); if (-not $have.Count) { return @{ code = 6 } }; $newest = ($have | Measure-Object -Maximum).Maximum; $bad = 0   # the newest always stays
+    $now = Get-Points; if ($now.code) { return $now }; $have = @($now.list | ForEach-Object { [int]$_.seq }); if (-not $have.Count) { return @{ code = 6 } }; $newest = ($have | Measure-Object -Maximum).Maximum; $bad = 0   # the newest always stays
     foreach ($n in $Seq -split ',') { $n = [int]$n; if ($n -eq $newest -or $n -notin $have) { $bad++; continue }; if ([Ros]::DropPoint($n) -ne 0) { $bad++ } }
     $now = Get-Points; $now.kept = $bad; $now
   }
+  # More room for them, never less: with less, Windows would delete points
+  pointroom = {
+    $now = Get-Points; if ($now.code) { return $now }; if (-not $now.on) { return @{ code = 21 } }; if ($now.max -ge $now.total * 0.095) { return $now }
+    & "$env:SystemRoot\System32\vssadmin.exe" resize shadowstorage "/for=$env:SystemDrive" "/on=$env:SystemDrive" /maxsize=10% | Out-Null; $was = $now.max; $now = Get-Points; if (-not $now.code -and $now.max -le $was) { $now.code = 8 }; $now
+  }
   pointon = {
+    if ((Get-Guard) -eq 'on') { $now = Get-Points; $now.same = $true; return $now }   # it was on all the time
     $p = (Open-Hive 'HKLM').OpenSubKey('SOFTWARE\Policies\Microsoft\Windows NT\SystemRestore'); if ($p -and $p.GetValue('DisableSR') -eq 1) { return @{ code = 22 } }
     [void](Invoke-CimMethod -Namespace root/default -ClassName SystemRestore -MethodName Enable -Arguments @{ Drive = "$env:SystemDrive\" })
-    $now = Get-Points; if (-not $now.on) { $now.code = 8; return $now }
-    $v = Get-CimInstance Win32_Volume -Filter "DriveLetter='$env:SystemDrive'"; if ($now.max -ge 0 -and $now.max -lt $v.Capacity * 0.02) { & "$env:SystemRoot\System32\vssadmin.exe" resize shadowstorage "/for=$env:SystemDrive" "/on=$env:SystemDrive" /maxsize=5% | Out-Null; $now = Get-Points }; $now
+    for ($i = 0; $i -lt 10 -and (Get-Guard) -ne 'on'; $i++) { Start-Sleep -Seconds 1 }   # Windows notes it a moment later
+    $now = Get-Points; if (-not $now.on) { $now.code = 8 }; if ($now.code) { return $now }
+    if ($now.max -ge 0 -and $now.max -lt $now.total * 0.02) { & "$env:SystemRoot\System32\vssadmin.exe" resize shadowstorage "/for=$env:SystemDrive" "/on=$env:SystemDrive" /maxsize=5% | Out-Null; $now = Get-Points }; $now
   }
   regclean = { @{ code = 0; done = @(Remove-Entries ($Marks -split ',') $Stamp $Side) } }
   traceclean = { @{ code = 0; done = @(Remove-Entries ($Marks -split ',') $Stamp $Side (From64 $Name64 | ConvertFrom-Json)) } }
@@ -85,10 +92,14 @@ $talk = @{
   }
 }
 function Get-Points {
-  $r = @{ code = 0; list = @(); on = $false; used = -1; max = -1 }; $g = Get-Guard; if ($null -eq $g) { $r.code = 20; return $r }; $r.on = [bool]$g
-  try { $all = @(Get-CimInstance -Namespace root/default -ClassName SystemRestore) } catch { $all = @() }
-  $r.list = @($all | Sort-Object { [int]$_.SequenceNumber } -Descending | ForEach-Object { $t = [datetime]::ParseExact(([string]$_.CreationTime).Substring(0, 14), 'yyyyMMddHHmmss', [Globalization.CultureInfo]::InvariantCulture, 'AssumeUniversal, AdjustToUniversal'); @{ seq = [int]$_.SequenceNumber; name = [string]$_.Description; type = [int]$_.RestorePointType; when = [DateTimeOffset]::new($t).ToUnixTimeMilliseconds() } })
-  try { $v = Get-CimInstance Win32_Volume -Filter "DriveLetter='$env:SystemDrive'"; foreach ($s in Get-CimInstance Win32_ShadowStorage) { if ($s.Volume.DeviceID -eq $v.DeviceID) { $r.used = [long]$s.UsedSpace; $r.max = if ($s.MaxSpace -gt [long]::MaxValue) { [long]$v.Capacity } else { [long]$s.MaxSpace } } } } catch { }
+  $r = @{ code = 0; list = @(); on = $false; used = -1; max = -1; total = [long]0; free = [long]0 }; $g = Get-Guard; if ($g -eq 'none') { $r.code = 20; return $r }; $r.on = $g -eq 'on'
+  # A list that cannot be read is not an empty list
+  $all = $null; for ($i = 0; $i -lt 3 -and $null -eq $all; $i++) { try { $all = @(Get-CimInstance -Namespace root/default -ClassName SystemRestore) } catch { if (-not $r.on) { $all = @() } else { Start-Sleep -Seconds 1 } } }
+  if ($null -eq $all) { $r.code = 24; return $r }
+  $r.list = @($all | Sort-Object { [int]$_.SequenceNumber } -Descending | ForEach-Object {
+    $at = 0; try { $at = [DateTimeOffset]::new([datetime]::ParseExact(([string]$_.CreationTime).Substring(0, 14), 'yyyyMMddHHmmss', [Globalization.CultureInfo]::InvariantCulture, 'AssumeUniversal, AdjustToUniversal')).ToUnixTimeMilliseconds() } catch { }   # one odd date must not hide the whole list
+    @{ seq = [int]$_.SequenceNumber; name = [string]$_.Description; type = [int]$_.RestorePointType; when = $at } })
+  try { $v = Get-CimInstance Win32_Volume -Filter "DriveLetter='$env:SystemDrive'"; $r.total = [long]$v.Capacity; $r.free = [long]$v.FreeSpace; foreach ($s in Get-CimInstance Win32_ShadowStorage) { if ($s.Volume.DeviceID -eq $v.DeviceID) { $r.used = [long]$s.UsedSpace; $r.max = if ($s.MaxSpace -gt [long]::MaxValue) { [long]$v.Capacity } else { [long]$s.MaxSpace } } } } catch { }
   $r
 }
 function Get-Frag {

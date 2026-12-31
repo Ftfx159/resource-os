@@ -7,7 +7,7 @@ if ($What -like '*builtin') { Import-Module "$PSHOME\Modules\Appx" }
 if ($What -in 'health','background','ready','memory','details','clock','drivers','measure','running','wifi','batteries','busy','signs','internet','drives','stream','volumes') { Import-Module "$PSHOME\Modules\CimCmdlets" }
 if ($What -in 'file','network') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security" }
 $ErrorActionPreference = 'SilentlyContinue'
-if ($What -eq 'signs') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Diagnostics" }
+if ($What -in 'signs','guard') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Diagnostics" }
 if ($What -in 'dead','forced','deep','volumes','guard','traces') { . (Join-Path $PSScriptRoot 'care.ps1') }
 if ($What -in 'details','wifi','signs','weigh','dead','volumes') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -29,9 +29,13 @@ $out = switch ($What) {
       foreach ($f in Get-ChildItem -LiteralPath $top -Filter '*.lnk' -File -Recurse:($d -notlike '*Desktop*') -Force) { $t = [string]$sh.CreateShortcut($f.FullName).TargetPath; if ($t -and @($homes | Where-Object { $t.StartsWith($_, 'OrdinalIgnoreCase') }).Count) { [pscustomobject]@{ id = $f.FullName; group = 'shortcut'; name = $f.BaseName; path = $f.FullName; bytes = $f.Length; files = 1 } } } } }
   }
   'forced' { @(Find-Forced) + [pscustomobject]@{ managed = [bool](Test-Managed) } }
-  'guard' { [pscustomobject]@{ on = Get-Guard } }
+  'guard' {
+    # The list itself needs an administrator. Everyone may read when Windows last wrote down that it made one, and whether it is set to make them.
+    $e = Get-WinEvent -LogName Application -MaxEvents 1 -FilterXPath "*[System[Provider[@Name='System Restore'] and EventID=8194]]"; $k = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
+    [pscustomobject]@{ state = Get-Guard; set = $k.RPSessionInterval -eq 1; last = if ($e) { [DateTimeOffset]::new($e.TimeCreated).ToUnixTimeMilliseconds() } else { 0 } }
+  }
   'deep' {
-    foreach ($g in $DEEP.Keys) { $sum = @{ id = $g; files = 0; bytes = [long]0 }; foreach ($x in $DEEP[$g]) { $r = Measure-Old $x[0] $x[1] $x[2] $false; $sum.files += $r.files; $sum.bytes += $r.bytes }; [pscustomobject]$sum }
+    foreach ($g in $DEEP.Keys) { $sum = @{ id = $g; files = 0; bytes = [long]0; shut = 0 }; foreach ($x in $DEEP[$g]) { $r = Measure-Old $x[0] $x[1] $x[2] $false; $sum.files += $r.files; $sum.bytes += $r.bytes; $sum.shut += $r.left }; [pscustomobject]$sum }
     $h = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power'; $f = Get-ChildItem "$env:SystemDrive\" -Force -Filter 'hiberfil.sys' -File | Select-Object -First 1
     [pscustomobject]@{ id = 'sleepfile'; on = $h.HibernateEnabled -eq 1; bytes = [long]$f.Length }
     [pscustomobject]@{ id = 'before'; on = Test-Path "$env:SystemDrive\Windows.old" }
@@ -200,9 +204,13 @@ $out = switch ($What) {
       $to = $f[2] -replace ':\d+$', '' -replace '[\[\]]', '' -replace '%.*$', ''; if ($to -in '0.0.0.0','::','::1','*' -or $to -like '127.*' -or $f[4] -eq '0') { continue }
       $id = [int]$f[4]; if (-not $use.ContainsKey($id)) { $use[$id] = @() }; $use[$id] += $to
     }
-    foreach ($g in ($use.Keys | ForEach-Object { $p = Get-Process -Id $_; if ($p) { [pscustomobject]@{ id = $_; proc = $p; path = [string]$p.Path; key = if ($p.Path) { $p.Path } else { $p.Name } } } } | Group-Object key)) {
+    $all = @($use.Keys | ForEach-Object { $p = Get-Process -Id $_; if ($p) { [pscustomobject]@{ id = $_; proc = $p; path = [string]$p.Path; key = if ($p.Path) { $p.Path } else { $p.Name } } } } | Group-Object key)
+    # A signature covers the whole file, and some programs are hundreds of megabytes. So four are checked at a time.
+    $pool = [RunspaceFactory]::CreateRunspacePool(1, 4); $pool.Open(); $jobs = @{}
+    foreach ($g in $all) { $f = $g.Group[0].path; if ($f) { $s = [PowerShell]::Create(); $s.RunspacePool = $pool; [void]$s.AddScript({ param($f, $m) Import-Module $m; Get-AuthenticodeSignature -LiteralPath $f }).AddArgument($f).AddArgument("$PSHOME\Modules\Microsoft.PowerShell.Security"); $jobs[$f] = @($s, $s.BeginInvoke()) } }
+    foreach ($g in $all) {
       $x = $g.Group[0]; $d = [string]$x.proc.Description; $to = @($g.Group | ForEach-Object { $use[$_.id] })
-      $a = if ($x.path) { Get-AuthenticodeSignature -LiteralPath $x.path } else { $null }
+      $a = if ($x.path) { try { @($jobs[$x.path][0].EndInvoke($jobs[$x.path][1]))[0] } catch { $null } } else { $null }
       [pscustomobject]@{ name = if ($d.Trim()) { $d.Trim() } else { $x.proc.Name }; path = $x.path; count = $to.Count; to = @($to | Select-Object -Unique | Select-Object -First 4); sign = if ($a) { [string]$a.Status } else { '' }; signer = if ($a -and $a.SignerCertificate) { $a.SignerCertificate.GetNameInfo('SimpleName', $false) } else { '' } }
     }
   }
