@@ -1,6 +1,6 @@
 # The only script that changes something on the PC. Each run does one thing the user asked for. Prints JSON.
 param(
-  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold','flushdns','driver','restartdevice','enabledevice','chkdsk','repair','component','block','unblock','close','regclean','regback','traceclean','points','pointmake','pointdrop','pointon','pointroom','deep','sleepoff','sleepon','fraglook','fragrun','endquiet')][string]$What,
+  [ValidateSet('startup','emptybin','uninstall','removebuiltin','restorebuiltin','privacy','trim','standby','combine','hold','flushdns','driver','restartdevice','enabledevice','chkdsk','repair','component','block','unblock','close','regclean','regback','traceclean','points','pointmake','pointdrop','pointon','pointroom','deep','sleepoff','sleepon','fraglook','fragrun','endquiet','disk','admin')][string]$What,
   [string]$Name64, [ValidateSet('on','off')][string]$To, [string]$Key64, [ValidatePattern('^[A-Za-z0-9.]+_[a-z0-9]{13}$')][string]$Family,
   [ValidatePattern('^[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*(;[a-z]+=(\d{1,9}|x)(,(\d{1,9}|x))*)*$')][string]$Set,   # adid=0;start=0,x where x = not set
   [ValidatePattern('^\d{1,9}-\d{15,20}(,\d{1,9}-\d{15,20})*$')][string]$Ids,   # process number and the moment it started
@@ -28,6 +28,9 @@ $script:way = $null
 function Tell($o) { $l = ConvertTo-Json $o -Compress -Depth 6; if ($script:way) { $script:way.WriteLine($l) } else { [Console]::Out.WriteLine($l); [Console]::Out.Flush() } }
 # Work that answers with more than a number. Every part gives back a table with `code` and what it found.
 $talk = @{
+  # The order comes as JSON. disks.ps1 looks everything up again before it changes anything.
+  disk = { Invoke-Disk (From64 $Name64 | ConvertFrom-Json) }
+  admin = { Invoke-Admin (From64 $Name64 | ConvertFrom-Json) }
   points = { Get-Points }
   pointmake = {
     if ((Get-Guard) -eq 'off') { return @{ code = 21 } }; $was0 = Get-Points; if ($was0.code) { return $was0 }; $old = @($was0.list | ForEach-Object { $_.seq }); $text = ((From64 $Name64) -replace '[\x00-\x1f"]', '').Trim(); if ($text.Length -gt 60) { $text = $text.Substring(0, 60) }
@@ -162,6 +165,7 @@ $device = {
 }
 try {
   if ($talk.ContainsKey($What)) { . (Join-Path $PSScriptRoot 'care.ps1'); Import-Module "$PSHOME\Modules\CimCmdlets" }
+  if ($What -in 'disk','admin') { . (Join-Path $PSScriptRoot 'disks.ps1') }
   if ($What -in 'trim','standby','combine','hold','regclean','traceclean','pointdrop','fragrun') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
   switch ($What) {
     'startup' {

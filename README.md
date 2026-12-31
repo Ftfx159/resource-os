@@ -26,6 +26,8 @@
 | **Game mode** | Pauses the programs you choose while you play, and lets them go on afterwards. It can also use Windows' High performance plan during that time. |
 | **Small widget** | Processor, memory and free space in a small window on the desktop. |
 | **Live view** | Moving graphs of the processor, memory, drive and internet, with the busiest programs live. |
+| **Disks and partitions** | Shows every disk and the drives on it. Makes a drive larger or smaller, splits one into two, makes a new drive in free space, sets up a new disk, and changes names and letters. Your files stay when the size changes. The Windows drive can change its size, but it can never be erased, deleted or given another letter here. |
+| **Admin console** | Services (start, stop, restart, and when they start), planned tasks of other programs, accounts, shared folders, and Windows' own tools in one place. Services that Windows or your protection needs are left alone. |
 | **Clean up** | Removes old temporary files, error reports, browser and app caches, and old Windows update files. You choose what goes and see live progress. It can clean the safe groups once a week by itself. |
 | **Deep clean** | Removes what Windows itself keeps and no longer needs: old update downloads, crash recordings and old logs. It can also switch the hibernation file off and on again. |
 | **Browsers** | For Chrome, Edge, Brave, Vivaldi and Firefox: clears stored pages, history or cookies, shows which add-ons can read every website and which were put there by another program, and removes the ones you do not want. In all but Firefox it also stops websites that send pop-up messages. Passwords and bookmarks are never touched. |
@@ -81,6 +83,7 @@ Windows 10 and Windows 11, 64-bit. It also runs on Windows 11 for ARM. Windows 7
 
 ## What it cannot do
 - Restore points need Windows 10 or 11. Windows Server does not offer them. Deleted restore points, deep-cleaned files and cleaned browser data cannot be brought back.
+- Windows can only add space that lies directly behind a drive, and it cannot move a drive or a hidden recovery part out of the way. The app tells you when that is the reason. Erasing or deleting a drive cannot be undone, so you have to type its letter first. Make a backup before you change a disk.
 - If your browser syncs with your account, it may bring a removed add-on back by itself. Then remove it in the browser too.
 - Temperatures are shown only when a part tells Windows by itself, such as many NVMe drives and NVIDIA graphics. The app installs no driver of its own to read more.
 - Freed memory fills up again as you work. That is how Windows stays fast. If memory is always nearly full, closing large programs or adding memory helps most.

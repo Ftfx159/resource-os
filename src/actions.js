@@ -8,10 +8,11 @@ const privacy = require('./privacy');
 const updates = require('./updates');
 const files = require('./files');
 const leftovers = require('./leftovers');
+const disks = require('./disks');
 const os = require('node:os'), browsers = require('./browsers'), { spawn } = require('node:child_process');
 
 // What the numbers of change-pc.ps1 mean
-const WHY = { 20: 'This Windows has no restore points.', 21: 'Restore points are switched off. Switch them on first.', 22: 'Your company or school has switched restore points off.', 24: 'Windows did not hand over the list of restore points. Wait a minute and try again.', 23: 'This drive has no moving parts. Defragmenting would only wear it out.', 3: 'Windows did not allow this.', 6: 'It is not there any more. Look again.', 7: 'The download did not finish. Check your internet connection and try again.', 8: 'Windows could not finish this. Restart the PC and try again.', 14: 'Some were installed, but not all. Look again to see which are left.', 9: 'Windows is installing something else. Try again in a few minutes.', 13: 'Windows found damaged files that it could not repair. Settings, System, Recovery offers “Fix problems using Windows Update”.' };
+const WHY = { 30: 'This drive looks different now, so nothing was changed. Look again first.', 32: 'Windows needs this drive as it is, so nothing was changed.', 33: 'This is a special kind of partition. It is left alone.', 34: 'This disk is switched off or locked against changes.', 35: 'The file system of this drive needs a check first. Right-click the drive in File Explorer, then Properties, Tools, Check.', 36: 'Windows can only change the size of drives with the NTFS file system. If the drive is locked, unlock it first.', 37: 'The battery is low. Plug the PC in first, so that it cannot switch off halfway.', 40: 'This disk uses the older layout. It takes at most 4 partitions and 2 TB.', 41: 'That letter is taken. Choose another one.', 42: 'A drive needs at least 100 MB.', 44: 'The size is the same as before.', 45: 'Windows or your protection needs this service, so it was left alone.', 20: 'This Windows has no restore points.', 21: 'Restore points are switched off. Switch them on first.', 22: 'Your company or school has switched restore points off.', 24: 'Windows did not hand over the list of restore points. Wait a minute and try again.', 23: 'This drive has no moving parts. Defragmenting would only wear it out.', 3: 'Windows did not allow this.', 6: 'It is not there any more. Look again.', 7: 'The download did not finish. Check your internet connection and try again.', 8: 'Windows could not finish this. Restart the PC and try again.', 14: 'Some were installed, but not all. Look again to see which are left.', 9: 'Windows is installing something else. Try again in a few minutes.', 13: 'Windows found damaged files that it could not repair. Settings, System, Recovery offers “Fix problems using Windows Update”.' };
 const FIX = {
   dns: { what: 'flushdns', title: 'Cleared the saved website addresses', text: 'The saved answers are gone. Windows asks for fresh ones from now on.' },
   chkdsk: { what: 'chkdsk', title: 'Checked the file system', text: 'Windows checked the drive and found no damage.' },
@@ -44,6 +45,9 @@ function changeLive(hear, stopped, ...args) {
   });
 }
 const right = ({ code, data }) => { if (code) throw new Error(WHY[code] || 'Windows could not finish this. Restart the PC and try again.'); return data; };
+// The same for disks and services, where Windows may add its own words
+const plainly = ({ code, data }) => { const why = String(data?.why || '').slice(0, 300); if (code === 31) throw new Error(`Windows can make it no smaller than ${disks.gb(data.min)}. Some files cannot be moved.`); if (code === 38) throw new Error(`Windows can make it no larger than ${disks.gb(data.max)}.`); if (code === 43) throw new Error(`Stop these first: ${why}.`); if (code === 39) throw new Error(`Windows did not do this. It says: ${why}`); return right({ code, data }); };
+const layout = async () => disks.shape((await checks.readPc('disks'))[0] || {});
 // Takes chosen entries out of the registry: the person's own ones first, then, with permission, those for everyone. `undo` holds what brings them back.
 async function takeOut(entries, search) {
   const stamp = String(Date.now()), sides = [], done = new Set(); let refused = null;
@@ -116,6 +120,21 @@ async function appsBack(ids, report = () => {}) {
 }
 
 module.exports = (timeline, hold = '') => ({
+  // Changes one drive. The order is made from what Windows says at this moment, never from what the page remembers.
+  async disk(wish, { report = () => {}, back = false } = {}) {
+    const now = await layout(), o = disks.order(wish, now), b = now.disks.find((d) => d.n === o.disk).blocks.find((x) => x.id === wish.id), d = plainly(await changeLive((x) => { if (x.step) report({ step: x.step }); }, () => false, '-What', 'disk', '-Name64', b64(JSON.stringify(o)))), who = b?.letter ? `drive ${b.letter}` : 'a drive', g = disks.gb;
+    if (back) return d; const undo = (x) => ({ disk: { id: wish.id, ...x } });
+    const entry = o.do === 'resize' ? { title: `Changed ${who} from ${g(d.before)} to ${g(d.size)}`, undo: undo({ do: 'resize', size: d.size, to: d.before }) } : o.do === 'split' ? { title: `Made drive ${d.letter} with ${g(d.size)} from ${who}` } : o.do === 'label' ? { title: `Renamed ${who} to ${d.label || 'no name'}`, undo: undo({ do: 'label', label: b.label }) }
+      : o.do === 'letter' ? { title: b.letter ? `Changed ${who} to ${d.letter}` : `Gave a drive the letter ${d.letter}`, undo: b.letter ? undo({ do: 'letter', letter: b.letter }) : undefined } : o.do === 'format' ? { title: `Erased drive ${d.letter}` } : o.do === 'delete' ? { title: `Deleted drive ${d.letter}` } : d.online ? { title: `Switched disk ${o.disk} on` } : { title: `Made drive ${d.letter} with ${g(d.size)}` };
+    await timeline.add({ kind: 'drive', ...entry }); return { ...d, do: o.do };
+  },
+  // Services and planned tasks
+  async admin(id, to, { back = false } = {}) {
+    if (typeof id !== 'string' || !['start', 'stop', 'restart', 'Auto', 'Later', 'Manual', 'Disabled', 'taskon', 'taskoff'].includes(to)) throw new Error('Nothing was chosen.'); const task = to.startsWith('task'), was = (await checks.readPc(task ? 'tasks' : 'services')).find((x) => x.id === id); if (!was) throw new Error(WHY[6]);
+    const d = plainly(await changePc('-What', 'admin', '-Name64', b64(JSON.stringify({ id, do: to })))); if (back) return d;
+    const mode = { Auto: 'start with Windows', Later: 'start a little later', Manual: 'start only when needed', Disabled: 'never start' }, entry = task ? { title: `Switched the task ${was.name} ${to === 'taskon' ? 'on' : 'off'}`, undo: { admin: { id, to: to === 'taskon' ? 'taskoff' : 'taskon' } } } : mode[to] ? { title: `Set ${was.name} to ${mode[to]}`, undo: mode[was.mode] ? { admin: { id, to: was.mode } } : undefined } : { title: `${{ start: 'Started', stop: 'Stopped', restart: 'Restarted' }[to]} the service ${was.name}` };
+    await timeline.add({ kind: 'admin', ...entry }); return d;
+  },
   // Restore points: looking at them already needs permission, that is how Windows guards them
   async points() { return right(await changePc('-What', 'points')); },
   async pointOn() { const r = right(await changePc('-What', 'pointon')); if (!r.same) await timeline.add({ kind: 'point', title: 'Switched restore points on' }); return r; },
@@ -304,6 +323,8 @@ module.exports = (timeline, hold = '') => ({
     if (e.undo.builtin) return (await appsBack([e.undo.builtin])) || timeline.undone(id);
     if (e.undo.debloat) { await setBack(e.undo.debloat.privacy); return (await appsBack(e.undo.debloat.apps, report)) || timeline.undone(id); }
     if (e.undo.privacy) { await setBack(e.undo.privacy); return timeline.undone(id); }
+    if (e.undo.disk) { await this.disk(e.undo.disk, { back: true }); return timeline.undone(id); }
+    if (e.undo.admin) { await this.admin(e.undo.admin.id, e.undo.admin.to, { back: true }); return timeline.undone(id); }
     if (e.undo.registry) { await putBack(e.undo.registry); return timeline.undone(id); }
     if ('sleep' in e.undo) { right(await changePc('-What', e.undo.sleep ? 'sleepon' : 'sleepoff')); return timeline.undone(id); }
     if (e.undo.sites) { const { conf, dir } = browsers.find([{ id: e.undo.sites.browser }], e.undo.sites.browser, e.undo.sites.profile); await shut(conf); await browsers.sitesBack(dir, e.undo.sites.was); return timeline.undone(id); }
