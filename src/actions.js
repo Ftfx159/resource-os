@@ -122,7 +122,9 @@ async function appsBack(ids, report = () => {}) {
 module.exports = (timeline, hold = '') => ({
   // Changes one drive. The order is made from what Windows says at this moment, never from what the page remembers.
   async disk(wish, { report = () => {}, back = false } = {}) {
-    const now = await layout(), o = disks.order(wish, now), b = now.disks.find((d) => d.n === o.disk).blocks.find((x) => x.id === wish.id), d = plainly(await changeLive((x) => { if (x.step) report({ step: x.step }); }, () => false, '-What', 'disk', '-Name64', b64(JSON.stringify(o)))), who = b?.letter ? `drive ${b.letter}` : 'a drive', g = disks.gb;
+    const now = await layout(), o = disks.order(wish, now), answer = await changeLive((x) => { if (x.step) report({ step: x.step }); }, () => false, '-What', 'disk', '-Name64', b64(JSON.stringify(o)));
+    if (answer.code === 31) disks.learn(wish.id, answer.data.min); // so the slider starts there next time
+    const b = now.disks.find((d) => d.n === o.disk).blocks.find((x) => x.id === wish.id), d = plainly(answer), who = b?.letter ? `drive ${b.letter}` : 'a drive', g = disks.gb;
     if (back) return d; const undo = (x) => ({ disk: { id: wish.id, ...x } });
     const entry = o.do === 'resize' ? { title: `Changed ${who} from ${g(d.before)} to ${g(d.size)}`, undo: undo({ do: 'resize', size: d.size, to: d.before }) } : o.do === 'split' ? { title: `Made drive ${d.letter} with ${g(d.size)} from ${who}` } : o.do === 'label' ? { title: `Renamed ${who} to ${d.label || 'no name'}`, undo: undo({ do: 'label', label: b.label }) }
       : o.do === 'letter' ? { title: b.letter ? `Changed ${who} to ${d.letter}` : `Gave a drive the letter ${d.letter}`, undo: b.letter ? undo({ do: 'letter', letter: b.letter }) : undefined } : o.do === 'format' ? { title: `Erased drive ${d.letter}` } : o.do === 'delete' ? { title: `Deleted drive ${d.letter}` } : d.online ? { title: `Switched disk ${o.disk} on` } : { title: `Made drive ${d.letter} with ${g(d.size)}` };

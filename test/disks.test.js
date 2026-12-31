@@ -22,6 +22,10 @@ test('disks: an order is made only from what is there now, and only with the rig
   for (const id of ['9:1', '0:5', '', null, '0', {}]) assert.throws(() => D.order({ do: 'resize', id, to: G }, s)); for (const w of ['', 'wipe', 'constructor', '__proto__', null]) assert.throws(() => go({ do: w, word: 'D' }));
   assert.throws(() => D.order({ do: 'init', id: '0:0', letter: 'F' }, s), /different now/, 'a disk with something on it is never set up again'); assert.equal(D.order({ do: 'init', id: '0:0', letter: 'F' }, shape([])).disk, 0);
 });
+test('disks: the old size can come back although Windows names the disk a little too small, and a smallest size named by Windows counts', () => {
+  const s = shape([E, C]), b = at(s, 'C'), go = (to) => D.order({ id: b.id, do: 'resize', size: b.bytes, to }, s); assert.equal(go(b.bytes + b.can.more + 8 * M).to, b.bytes + b.can.more + 8 * M); assert.throws(() => go(b.bytes + b.can.more + 50 * M), /different now/);
+  const x = [p(M, 300 * G, 'GPT: Basic Data', 'D')]; assert.ok(at(shape(x), 'D').can.least < 160 * G); D.learn(`0:${M}`, 200 * G); assert.equal(at(shape(x), 'D').can.least, 200 * G);
+});
 test('disks: locked, foreign and full drives get an honest answer', () => {
   let b = at(shape([E, { ...C, letter: 'D', busy: '', fs: '', total: 0, free: 0 }]), 'D'); assert.equal(b.can.wall, 'locked'); assert.equal(b.can.more, 0); assert.equal(b.can.least, b.bytes); b = at(shape([E, { ...C, letter: 'D', busy: '', fs: 'exFAT' }]), 'D'); assert.equal(b.can.wall, 'kind'); b = at(shape([E, { ...C, free: 2 * G }]), 'C'); assert.equal(b.can.least, b.bytes, 'a full drive cannot give anything'); assert.deepEqual(D.shape({}).disks, []);
 });

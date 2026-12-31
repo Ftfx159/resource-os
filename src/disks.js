@@ -1,5 +1,7 @@
 // What is on every disk, what could be done with it, and the exact order for the part with administrator rights. Changes nothing.
 const { drive, clean } = require('./details');
+const floors = new Map(); // the smallest size Windows itself named for a drive, for a few minutes: files may move or go
+const learn = (id, bytes) => floors.set(id, { bytes, until: Date.now() + 600000 });
 const MB = 1048576, GB = 1024 * MB, SMALL = 100 * MB;
 const EXTENDED = /^ext/i, STARTER = /GPT: (System|EFI)/i, HIDDEN = /unknown|recovery|reserved|OEM/i;
 
@@ -22,7 +24,7 @@ function offers(b, i, list) {
   if (b.kind !== 'drive' && b.kind !== 'plain') return {};
   const next = list[i + 1], windows = b.busy === 'windows', need = b.total - b.free, room = next?.kind === 'free' && !(b.inside ^ next.inside) ? next.bytes : 0, r = { letter: !b.busy, label: b.kind === 'drive' && b.total > 0, erase: b.kind === 'drive' && !b.busy, more: 0, least: b.bytes, wall: '' };
   if (['NTFS', 'ReFS'].includes(b.fs)) { r.more = Math.floor(room / MB) * MB; if (!room) r.wall = !next ? 'end' : next.kind === 'drive' || next.kind === 'plain' ? 'drive' : 'hidden'; } else r.wall = b.fs ? 'kind' : 'locked';
-  if (b.fs === 'NTFS') { const spare = windows ? 10 * GB : Math.min(GB, b.total * 0.05); r.least = Math.min(b.bytes, Math.ceil((need + spare) / MB) * MB); if (b.bytes - r.least < SMALL) r.least = b.bytes; }
+  if (b.fs === 'NTFS') { const spare = windows ? 10 * GB : Math.min(GB, b.total * 0.05); r.least = Math.min(b.bytes, Math.ceil((need + spare) / MB) * MB); const f = floors.get(b.id); if (f && f.until > Date.now()) r.least = Math.min(b.bytes, Math.max(r.least, Math.ceil(f.bytes / MB) * MB)); if (b.bytes - r.least < SMALL) r.least = b.bytes; }
   return r;
 }
 function shape(raw) {
@@ -44,7 +46,7 @@ function order(wish, now) {
   if (!b) no(again);
   if (w === 'create') { if (!b.can.create) no(again); const want = num(wish.bytes) ? Math.min(wish.bytes, b.bytes) : b.bytes; if (want < SMALL) no('A drive needs at least 100 MB.'); at('bytes'); o.bytes = want; fresh(); return o; }
   if (!['drive', 'plain'].includes(b.kind) || (num(wish.size) && wish.size !== b.bytes)) no(again); at('size');   // the starter, hidden and free parts end here
-  if (w === 'resize') { if (!num(wish.to) || wish.to > b.bytes + b.can.more || wish.to < MB || !['NTFS', 'ReFS'].includes(b.fs)) no(again); o.to = wish.to; return o; }
+  if (w === 'resize') { if (!num(wish.to) || wish.to > b.bytes + b.can.more + 16 * MB || wish.to < MB || /* Windows names the disk a little too small here, the other part knows the exact end */ !['NTFS', 'ReFS'].includes(b.fs)) no(again); o.to = wish.to; return o; }
   if (w === 'split') { if (b.fs !== 'NTFS' || !num(wish.to) || b.bytes - wish.to < SMALL || wish.to < b.can.least) no(again); o.to = wish.to; fresh(); return o; }
   if (w === 'label') { if (!b.can.label) no(again); o.label = name(wish.label); return o; }
   if (w === 'letter') { if (!b.can.letter) no('Windows needs this drive as it is.'); letter(); return o; }
@@ -52,4 +54,4 @@ function order(wish, now) {
   o.word = b.letter; if (w === 'format') { o.label = name(wish.label); o.fs = wish.fs === 'exFAT' ? 'exFAT' : 'NTFS'; } return o;
 }
 const gb = (n) => (n >= 1024 * GB ? `${(n / 1024 / GB).toFixed(2)} TB` : n >= GB ? `${(n / GB).toFixed(1)} GB` : `${Math.round(n / MB)} MB`);
-module.exports = { shape, order, name, gb };
+module.exports = { learn, shape, order, name, gb };
