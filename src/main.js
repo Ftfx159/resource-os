@@ -36,7 +36,7 @@ handle('stop', () => { stop = true; });
 for (const n of ['pc', 'junk', 'startup', 'apps', 'builtin', 'space', 'spaceSize']) handle(n, (...a) => checks[n](...a));
 // These report how far they are and can be stopped. Two at once would mix up their numbers and their Stop buttons.
 const LONG = new Set(['clean', 'install', 'updateAll', 'update', 'debloat', 'undo', 'trash', 'leftovers', 'deep', 'fragRun']), ONE = 'Something else is still running. Wait until it is finished, then try again.'; let running = false;
-for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'debloat', 'keep', 'undo', 'memory', 'leftovers', 'fix', 'driver', 'makerTool', 'close', 'block', 'component', 'updateAll', 'points', 'pointOn', 'pointMake', 'pointDrop', 'registry', 'deep', 'sleepFile', 'fragLook', 'fragRun', 'browserClean', 'addon', 'siteQuiet']) handle('do:' + n, async (...a) => {
+for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'update', 'trash', 'install', 'debloat', 'keep', 'undo', 'memory', 'leftovers', 'fix', 'driver', 'makerTool', 'close', 'block', 'component', 'updateAll', 'points', 'pointOn', 'pointMake', 'pointDrop', 'pointRoom', 'registry', 'deep', 'sleepFile', 'fragLook', 'fragRun', 'browserClean', 'addon', 'siteQuiet']) handle('do:' + n, async (...a) => {
   if (!CAN_CHANGE) return { error: 'This is a test copy, so nothing on this PC was changed.' };
   const long = LONG.has(n); if (long && running) return { error: ONE };
   try {
@@ -53,10 +53,10 @@ for (const n of ['clean', 'startup', 'uninstall', 'removeBuiltin', 'privacy', 'u
 handle('privacy', () => privacy.list(checks.readPc));
 // Care for Windows: what is there, without changing anything
 let lastBrowsers = null;
-for (const n of ['dead', 'volumes']) handle(n, () => checks.readPc(n)); handle('guard', async () => (await checks.readPc('guard'))[0]?.on ?? null);
+for (const n of ['dead', 'volumes']) handle(n, () => checks.readPc(n)); handle('guard', async () => (await checks.readPc('guard'))[0]);
 handle('deepLook', async () => Object.fromEntries((await checks.readPc('deep')).map((x) => [x.id, x])));
 handle('browsers', async () => { lastBrowsers = await browsers.look(); return lastBrowsers.map((b) => ({ ...b, exe: undefined, profiles: b.profiles.map((p) => ({ ...p, addons: p.addons.map(({ files: _f, marks, ...a }) => ({ ...a, all: marks.some((m) => m.all) })) })) })); });
-handle('goBack', () => { require('node:child_process').execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32\\rstrui.exe'), () => {}); }); // Windows' own window for going back; it asks for permission itself
+handle('goBack', async () => !(await shell.openPath(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32\\rstrui.exe')))); // Windows' own window for going back. Only opened this way Windows can ask for permission.
 handle('debloat', () => debloat.look(timeline));
 // Numbers for the moving graphs. They cost almost nothing: Windows counts them anyway.
 let room = null, roomAt = 0; const drive = async () => { if (Date.now() - roomAt > 20000) { roomAt = Date.now(); const p = await checks.pc(); room = { free: p.diskFree, total: p.diskTotal, drive: p.drive }; } return room; };

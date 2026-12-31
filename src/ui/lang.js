@@ -68,7 +68,7 @@ Weekly report|Wochenbericht|Rapport hebdomadaire|週間レポート|주간 보�
 Weekly PC report|Wöchentlicher PC-Bericht|Rapport hebdomadaire du PC|週間PCレポート|주간 PC 보고서|साप्ताहिक पीसी रिपोर्ट|Informe semanal del PC|Relatório semanal do PC
 Small desktop widget|Kleines Desktop-Widget|Petit widget|小さなウィジェット|작은 위젯|छोटा डेस्कटॉप विजेट|Widget de escritorio|Widget na área de trabalho
 Look|Ansehen|Voir|見る|보기|देखें|Ver|Ver
-Colours|Farben|Couleurs|色|색상|रंग|Colores|Cores
+Colors|Farben|Couleurs|色|색상|रंग|Colores|Cores
 Light|Hell|Clair|ライト|밝게|हल्का|Claro|Claro
 Dark|Dunkel|Sombre|ダーク|어둡게|गहरा|Oscuro|Escuro
 Same as Windows|Wie Windows|Comme Windows|Windows と同じ|Windows와 같게|Windows जैसा|Igual que Windows|Igual ao Windows
@@ -385,7 +385,6 @@ Your privacy|Ihre Privatsphäre|Votre vie privée|プライバシー|개인 정�
 Write a prompt|Prompt schreiben|Écrire un prompt|プロンプト作成|프롬프트 작성|प्रॉम्प्ट लिखें|Escribir un prompt|Escrever um prompt
 Write a better prompt|Einen besseren Prompt schreiben|Écrire un meilleur prompt|より良いプロンプトを作る|더 나은 프롬프트 쓰기|बेहतर प्रॉम्प्ट लिखें|Escribir un prompt mejor|Escrever um prompt melhor
 For any AI, even offline.|Für jede KI, auch ohne Internet.|Pour toute IA, même hors ligne.|どのAIにも。オフラインでも使えます。|모든 AI용, 오프라인에서도 됩니다.|किसी भी AI के लिए, बिना इंटरनेट भी।|Para cualquier IA, incluso sin internet.|Para qualquer IA, mesmo sem internet.
-Say in your own simple words what you want. You get a clear, complete prompt for ChatGPT, Claude, Gemini or any other AI.|Sagen Sie in einfachen Worten, was Sie möchten. Sie erhalten einen klaren, vollständigen Prompt für ChatGPT, Claude, Gemini oder jede andere KI.|Dites avec vos mots simples ce que vous voulez. Vous obtenez un prompt clair et complet pour ChatGPT, Claude, Gemini ou toute autre IA.|やりたいことを簡単な言葉で書いてください。ChatGPT、Claude、Gemini などのAIで使える、明確で完全なプロンプトになります。|원하는 것을 쉬운 말로 적으세요. ChatGPT, Claude, Gemini 등 어떤 AI에도 쓸 수 있는 명확한 프롬프트가 됩니다.|अपने आसान शब्दों में बताएँ कि क्या चाहिए। आपको ChatGPT, Claude, Gemini या किसी भी AI के लिए साफ़ और पूरा प्रॉम्प्ट मिलेगा।|Diga con sus palabras lo que quiere. Obtendrá un prompt claro y completo para ChatGPT, Claude, Gemini o cualquier otra IA.|Diga com suas palavras o que você quer. Você recebe um prompt claro e completo para ChatGPT, Claude, Gemini ou qualquer outra IA.
 What do you want?|Was möchten Sie?|Que voulez-vous ?|何をしたいですか？|무엇을 원하세요?|आपको क्या चाहिए?|¿Qué quiere?|O que você quer?
 Which AI is it for?|Für welche KI?|Pour quelle IA ?|どのAI用ですか？|어떤 AI용인가요?|किस AI के लिए?|¿Para qué IA?|Para qual IA?
 How detailed?|Wie ausführlich?|Quel niveau de détail ?|どのくらい詳しく？|얼마나 자세히?|कितना विस्तार?|¿Con cuánto detalle?|Com quanto detalhe?
@@ -420,7 +419,6 @@ Resume|Lebenslauf|CV|履歴書|이력서|रिज़्यूमे|Currículum
 Picture|Bild|Image|画像|그림|चित्र|Imagen|Imagem
 Video or script|Video oder Skript|Vidéo ou script|動画・台本|영상 또는 대본|वीडियो या स्क्रिप्ट|Vídeo o guion|Vídeo ou roteiro
 Fix an error|Fehler beheben|Corriger une erreur|エラーを直す|오류 고치기|गड़बड़ी ठीक करना|Corregir un error|Corrigir um erro
-Program or website|Programm oder Website|Programme ou site web|プログラム・サイト|프로그램 또는 웹사이트|प्रोग्राम या वेबसाइट|Programa o sitio web|Programa ou site
 Table or data|Tabelle oder Daten|Tableau ou données|表・データ|표 또는 데이터|तालिका या डेटा|Tabla o datos|Tabela ou dados
 Translation|Übersetzung|Traduction|翻訳|번역|अनुवाद|Traducción|Tradução
 Improve a text|Text verbessern|Améliorer un texte|文章を直す|글 다듬기|लेख सुधारना|Mejorar un texto|Melhorar um texto
@@ -555,7 +553,7 @@ What goes in, what comes out?|Was geht hinein, was kommt heraus?|Quelles entrée
 The exact error|Die genaue Fehlermeldung|L’erreur exacte|エラーの正確な内容|정확한 오류 내용|ठीक-ठीक गड़बड़ी|El error exacto|O erro exato
 Which style?|Welcher Stil?|Quel style ?|どんなスタイル？|어떤 스타일인가요?|कौन-सी शैली?|¿Qué estilo?|Qual estilo?
 Shape of the picture|Format des Bildes|Format de l’image|画像の縦横比|그림 비율|तस्वीर का आकार|Formato de la imagen|Formato da imagem
-Light and colours|Licht und Farben|Lumière et couleurs|光と色|빛과 색|रोशनी और रंग|Luz y colores|Luz e cores
+Light and colors|Licht und Farben|Lumière et couleurs|光と色|빛과 색|रोशनी और रंग|Luz y colores|Luz e cores
 Where will it appear?|Wo erscheint es?|Où sera-t-il publié ?|どこに載せますか？|어디에 올리나요?|यह कहाँ दिखेगा?|¿Dónde aparecerá?|Onde vai aparecer?
 What should it achieve?|Was soll es erreichen?|Quel est le but ?|何を達成したいですか？|무엇을 이루고 싶나요?|इससे क्या हासिल होना चाहिए?|¿Qué debe lograr?|O que deve alcançar?
 Which columns or numbers?|Welche Spalten oder Zahlen?|Quelles colonnes, quels chiffres ?|どの列や数字ですか？|어떤 열이나 숫자인가요?|कौन-से कॉलम या आँकड़े?|¿Qué columnas o números?|Quais colunas ou números?
@@ -589,7 +587,6 @@ Interview|Vorstellungsgespräch|Entretien|面接|면접|साक्षात्
 Feedback to a colleague|Rückmeldung an Mitarbeitende|Retour à un collègue|同僚へのフィードバック|동료 피드백|सहकर्मी को प्रतिक्रिया|Comentarios a un compañero|Feedback a um colega
 Business|Geschäftlich|Professionnel|ビジネス|비즈니스|व्यापार|Negocios|Negócios
 Writing|Texte|Rédaction|文章作成|글쓰기|लेखन|Textos|Textos
-Create and build|Gestalten und bauen|Créer et construire|作る|만들기|बनाना|Crear y construir|Criar e construir
 Learn and think|Lernen und Nachdenken|Apprendre et réfléchir|学ぶ・考える|배우기와 생각하기|सीखना और सोचना|Aprender y pensar|Aprender e pensar
 A role tells the AI which knowledge to use.|Eine Rolle sagt der KI, welches Wissen gefragt ist.|Un rôle indique à l’IA quelles connaissances utiliser.|役割を伝えると、AIは使うべき知識が分かります。|역할을 주면 AI가 어떤 지식을 쓸지 압니다.|भूमिका बताने से AI जानता है कि कौन-सा ज्ञान लगाना है।|Un papel indica a la IA qué conocimientos usar.|Um papel diz à IA que conhecimento usar.
 Your wish stands alone in one place, in your own words.|Ihr Wunsch steht für sich an einer Stelle, in Ihren Worten.|Votre demande figure à part, avec vos propres mots.|あなたの要望が、あなたの言葉のまま一か所に書かれています。|요청이 내 말 그대로 한곳에 따로 있습니다.|आपकी बात एक ही जगह, आपके अपने शब्दों में है।|Su petición está aparte, con sus propias palabras.|Seu pedido fica separado, nas suas próprias palavras.
@@ -750,8 +747,249 @@ Websites that may send messages ({0})|Websites, die Meldungen senden dürfen ({0
 Shows messages on your desktop, also adverts, even when it is not open.|Zeigt Meldungen auf dem Desktop, auch Werbung, selbst wenn sie nicht offen ist.|Affiche des messages sur le bureau, publicités comprises, même s’il n’est pas ouvert.|開いていなくても、広告を含む通知をデスクトップに出します。|열려 있지 않아도 광고를 포함한 알림을 바탕 화면에 표시합니다.|खुली न होने पर भी डेस्कटॉप पर संदेश और विज्ञापन दिखाती है।|Muestra mensajes en el escritorio, también anuncios, aunque no esté abierto.|Mostra mensagens na área de trabalho, também anúncios, mesmo sem estar aberto.
 point|Punkt|point|件|개|पॉइंट|punto|ponto
 points|Punkte|points|件|개|पॉइंट|puntos|pontos
+Websites and software|Websites und Software|Sites et logiciels|Webサイトとソフト|웹사이트와 소프트웨어|वेबसाइट और सॉफ़्टवेयर|Webs y software|Sites e software
+AI and automation|KI und Automatisierung|IA et automatisation|AIと自動化|AI와 자동화|एआई और ऑटोमेशन|IA y automatización|IA e automação
+Design and media|Design und Medien|Design et médias|デザインとメディア|디자인과 미디어|डिज़ाइन और मीडिया|Diseño y medios|Design e mídia
+Everyday life|Alltag|Vie quotidienne|日常|일상|रोज़मर्रा|Vida diaria|Dia a dia
+Interview me first|Mich zuerst befragen|M’interroger d’abord|先に質問してもらう|먼저 나에게 질문하기|पहले मुझसे सवाल पूछे|Que me entreviste primero|Me entrevistar primeiro
+Show three ways first|Zuerst drei Wege zeigen|Montrer d’abord trois pistes|先に3つの案を見る|먼저 세 가지 방법 보기|पहले तीन तरीके दिखाए|Mostrar antes tres caminos|Mostrar antes três caminhos
+Let several experts judge|Mehrere Fachleute urteilen lassen|Faire juger plusieurs experts|複数の専門家の目で見る|여러 전문가의 눈으로 보기|कई विशेषज्ञों की राय ले|Que opinen varios expertos|Ouvir vários especialistas
+Attack its own answer|Eigene Antwort angreifen|Attaquer sa propre réponse|自分の答えを疑う|자기 답을 반박하기|अपने जवाब की कमियाँ खोजे|Atacar su propia respuesta|Atacar a própria resposta
+Score and improve|Bewerten und verbessern|Noter et améliorer|採点して直す|점수 매기고 고치기|अंक दे और सुधारे|Puntuar y mejorar|Dar nota e melhorar
+Show how sure it is|Zeigen, wie sicher es ist|Dire à quel point c’est sûr|確かさを示す|얼마나 확실한지 표시|कितना पक्का है, यह बताए|Mostrar cuán seguro está|Mostrar o grau de certeza
+Explain the decisions|Entscheidungen erklären|Expliquer les choix|判断の理由を説明|결정 이유 설명|फ़ैसलों का कारण बताए|Explicar las decisiones|Explicar as decisões
+Small steps|Kleine Schritte|Petites étapes|少しずつ進める|작은 단계로|छोटे कदम|Pasos pequeños|Passos pequenos
+Coding agent|Programmier-KI|Agent de code|コーディングAI|코딩 에이전트|कोडिंग एजेंट|Agente de código|Agente de código
+Program or script|Programm oder Skript|Programme ou script|プログラム・スクリプト|프로그램 또는 스크립트|प्रोग्राम या स्क्रिप्ट|Programa o script|Programa ou script
+Website|Website|Site web|Webサイト|웹사이트|वेबसाइट|Sitio web|Site
+Landing page|Landingpage|Page d’atterrissage|ランディングページ|랜딩 페이지|लैंडिंग पेज|Página de destino|Landing page
+Online shop|Onlineshop|Boutique en ligne|ネットショップ|온라인 쇼핑몰|ऑनलाइन दुकान|Tienda en línea|Loja virtual
+Web app or SaaS|Web-App oder SaaS|Application web ou SaaS|Webアプリ・SaaS|웹 앱 또는 SaaS|वेब ऐप या SaaS|Aplicación web o SaaS|App web ou SaaS
+Mobile app|Handy-App|Application mobile|スマホアプリ|모바일 앱|मोबाइल ऐप|Aplicación móvil|App para celular
+Desktop program|Desktop-Programm|Logiciel de bureau|デスクトップソフト|데스크톱 프로그램|डेस्कटॉप प्रोग्राम|Programa de escritorio|Programa de desktop
+Game|Spiel|Jeu|ゲーム|게임|गेम|Juego|Jogo
+Browser extension or plugin|Browser-Erweiterung oder Plug-in|Extension de navigateur ou plug-in|拡張機能・プラグイン|브라우저 확장 또는 플러그인|ब्राउज़र एक्सटेंशन या प्लगइन|Extensión de navegador o plugin|Extensão de navegador ou plugin
+API or backend|API oder Backend|API ou backend|API・バックエンド|API 또는 백엔드|API या बैकएंड|API o backend|API ou backend
+Database|Datenbank|Base de données|データベース|데이터베이스|डेटाबेस|Base de datos|Banco de dados
+Code or security review|Code- oder Sicherheitsprüfung|Revue de code ou de sécurité|コード・安全性の確認|코드 또는 보안 검토|कोड या सुरक्षा की जाँच|Revisión de código o seguridad|Revisão de código ou segurança
+Technical documentation|Technische Dokumentation|Documentation technique|技術ドキュメント|기술 문서|तकनीकी दस्तावेज़|Documentación técnica|Documentação técnica
+Automation|Automatisierung|Automatisation|自動化|자동화|ऑटोमेशन|Automatización|Automação
+Chatbot|Chatbot|Chatbot|チャットボット|챗봇|चैटबॉट|Chatbot|Chatbot
+AI assistant (system prompt)|KI-Assistent (System-Prompt)|Assistant IA (prompt système)|AIアシスタント（システムプロンプト）|AI 비서 (시스템 프롬프트)|एआई सहायक (सिस्टम प्रॉम्प्ट)|Asistente de IA (prompt de sistema)|Assistente de IA (prompt de sistema)
+AI agent|KI-Agent|Agent IA|AIエージェント|AI 에이전트|एआई एजेंट|Agente de IA|Agente de IA
+Task for a coding AI|Auftrag für eine Programmier-KI|Tâche pour une IA de code|コーディングAIへの依頼|코딩 AI에게 맡길 일|कोडिंग एआई के लिए काम|Tarea para una IA de código|Tarefa para uma IA de código
+SEO plan|SEO-Plan|Plan SEO|SEOの計画|SEO 계획|SEO योजना|Plan de SEO|Plano de SEO
+App or web design|App- oder Webdesign|Design d’app ou de site|アプリ・Webデザイン|앱 또는 웹 디자인|ऐप या वेब डिज़ाइन|Diseño de app o web|Design de app ou site
+Brand|Marke|Marque|ブランド|브랜드|ब्रांड|Marca|Marca
+Video clip made by AI|KI-Videoclip|Clip vidéo créé par IA|AI動画|AI 영상|एआई से बना वीडियो|Clip de video con IA|Clipe de vídeo com IA
+Song or music|Lied oder Musik|Chanson ou musique|歌・音楽|노래 또는 음악|गाना या संगीत|Canción o música|Canção ou música
+Podcast episode|Podcast-Folge|Épisode de podcast|ポッドキャスト|팟캐스트 에피소드|पॉडकास्ट एपिसोड|Episodio de podcast|Episódio de podcast
+Course or lesson plan|Kurs- oder Unterrichtsplan|Plan de cours|講座・授業の計画|강의 또는 수업 계획|कोर्स या पाठ योजना|Plan de curso o clase|Plano de curso ou aula
+Research paper or thesis|Forschungs- oder Abschlussarbeit|Article ou mémoire|論文|논문|शोध पत्र या थीसिस|Trabajo de investigación o tesis|Artigo ou tese
+Exam or quiz|Prüfung oder Quiz|Examen ou quiz|試験・クイズ|시험 또는 퀴즈|परीक्षा या क्विज़|Examen o cuestionario|Prova ou quiz
+Decision|Entscheidung|Décision|決断|결정|फ़ैसला|Decisión|Decisão
+Trip|Reise|Voyage|旅行|여행|यात्रा|Viaje|Viagem
+Meals and recipes|Essen und Rezepte|Repas et recettes|献立とレシピ|식단과 레시피|भोजन और रेसिपी|Comidas y recetas|Refeições e receitas
+Training plan|Trainingsplan|Plan d’entraînement|運動の計画|운동 계획|व्यायाम योजना|Plan de entrenamiento|Plano de treino
+Speech or toast|Rede oder Trinkspruch|Discours ou toast|スピーチ・乾杯の挨拶|연설 또는 축사|भाषण या शुभकामना|Discurso o brindis|Discurso ou brinde
+Event or party|Veranstaltung oder Feier|Événement ou fête|イベント・パーティー|행사 또는 파티|कार्यक्रम या पार्टी|Evento o fiesta|Evento ou festa
+It names the cases that usually go wrong.|Er nennt die Fälle, die meist schiefgehen.|Il cite les cas qui posent souvent problème.|失敗しやすい場面が書かれています。|자주 문제가 되는 경우를 짚어 줍니다.|इसमें वे स्थितियाँ हैं जो अक्सर बिगड़ती हैं।|Nombra los casos que suelen fallar.|Cita os casos que costumam dar errado.
+It has to prove that its work runs, not only say so.|Die KI muss beweisen, dass es läuft, nicht nur behaupten.|L’IA doit prouver que cela marche, pas seulement le dire.|動くことを、言葉だけでなく証拠で示させます。|말만이 아니라 실제로 작동함을 증명해야 합니다.|उसे सिर्फ़ कहना नहीं, साबित करना होगा कि काम चलता है।|Debe demostrar que funciona, no solo decirlo.|Precisa provar que funciona, não só dizer.
+Words that everyone understands differently have an exact meaning.|Wörter, die jeder anders versteht, haben eine genaue Bedeutung.|Les mots que chacun comprend autrement ont un sens précis.|人によって意味が違う言葉を、はっきり定義しています。|사람마다 다르게 이해하는 말에 정확한 뜻이 있습니다.|जिन शब्दों को हर कोई अलग समझता है, उनका अर्थ स्पष्ट है।|Las palabras que cada uno entiende distinto tienen un significado exacto.|Palavras que cada um entende de um jeito têm um sentido exato.
+Everything you ticked is an exact requirement that can be tested.|Alles Angekreuzte ist eine genaue Anforderung, die man prüfen kann.|Tout ce que vous avez coché est une exigence précise et vérifiable.|選んだ項目は、確認できる具体的な条件になっています。|선택한 항목은 모두 확인할 수 있는 정확한 요구 사항입니다.|आपने जो चुना, वह जाँची जा सकने वाली सटीक शर्त है।|Todo lo marcado es un requisito exacto que se puede comprobar.|Tudo o que você marcou é um requisito exato que pode ser testado.
+Your text comes first and the task last, the way Gemini likes it.|Ihr Text steht vorn, die Aufgabe am Ende, so mag es Gemini.|Votre texte vient d’abord et la tâche à la fin, comme Gemini le préfère.|Gemini に合わせて、文章を先に、依頼を最後に置いています。|Gemini에 맞게 글이 먼저, 할 일이 마지막에 옵니다.|आपका पाठ पहले और काम अंत में है, जैसा Gemini को पसंद है।|Tu texto va primero y la tarea al final, como le gusta a Gemini.|Seu texto vem primeiro e a tarefa no fim, como o Gemini prefere.
+Check the security|Sicherheit prüfen|Vérifier la sécurité|安全性を確認|보안 확인|सुरक्षा जाँचें|Revisar la seguridad|Verificar a segurança
+Write the tests|Tests schreiben|Écrire les tests|テストを書く|테스트 작성|टेस्ट लिखें|Escribir las pruebas|Escrever os testes
+Review the code|Code prüfen|Relire le code|コードを見直す|코드 검토|कोड की समीक्षा|Revisar el código|Revisar o código
+Prepare going live|Start vorbereiten|Préparer la mise en ligne|公開の準備|출시 준비|लाइव करने की तैयारी|Preparar la publicación|Preparar a publicação
+Find the weak points|Schwachstellen finden|Trouver les points faibles|弱点を見つける|약점 찾기|कमज़ोरियाँ ढूँढें|Encontrar los puntos débiles|Achar os pontos fracos
+Check the facts|Fakten prüfen|Vérifier les faits|事実を確認|사실 확인|तथ्य जाँचें|Comprobar los datos|Conferir os fatos
+Make it doable today|Heute machbar machen|Le rendre faisable aujourd’hui|今日できる形にする|오늘 할 수 있게 만들기|आज करने लायक बनाएँ|Hacerlo posible hoy|Tornar possível hoje
+Tougher editor|Strenger Lektor|Relecteur plus sévère|厳しい編集者|더 엄격한 편집자|सख़्त संपादक|Editor más exigente|Editor mais rigoroso
+Half as long|Halb so lang|Deux fois plus court|半分の長さ|절반 길이로|आधी लंबाई|La mitad de largo|Metade do tamanho
+For another reader|Für andere Leser|Pour un autre lecteur|別の読者向け|다른 독자용|दूसरे पाठक के लिए|Para otro lector|Para outro leitor
+Change only one thing|Nur eines ändern|Changer une seule chose|1か所だけ変える|한 가지만 바꾸기|सिर्फ़ एक चीज़ बदलें|Cambiar solo una cosa|Mudar só uma coisa
+Four variations|Vier Varianten|Quatre variantes|4つのバリエーション|네 가지 변형|चार रूप|Cuatro variantes|Quatro variações
+For another format|Für ein anderes Format|Pour un autre format|別の縦横比で|다른 비율로|दूसरे आकार के लिए|Para otro formato|Para outro formato
+Automatic tests|Automatische Tests|Tests automatiques|自動テスト|자동 테스트|स्वचालित टेस्ट|Pruebas automáticas|Testes automáticos
+Explained for beginners|Für Einsteiger erklärt|Expliqué pour débutants|初心者向けの説明|초보자용 설명|शुरुआती लोगों के लिए समझाया|Explicado para principiantes|Explicado para iniciantes
+Log and overview|Protokoll und Übersicht|Journal et suivi|記録と一覧|기록과 현황|लॉग और सारांश|Registro y resumen|Registro e visão geral
+Survives errors|Übersteht Fehler|Résiste aux erreurs|エラーに強い|오류에도 견딤|गड़बड़ी झेल ले|Resiste errores|Resiste a erros
+File upload|Datei-Upload|Envoi de fichiers|ファイルのアップロード|파일 업로드|फ़ाइल अपलोड|Subida de archivos|Envio de arquivos
+Import and export|Import und Export|Import et export|取り込みと書き出し|가져오기와 내보내기|इंपोर्ट और एक्सपोर्ट|Importar y exportar|Importar e exportar
+Privacy|Datenschutz|Vie privée|プライバシー|개인정보 보호|गोपनीयता|Privacidad|Privacidade
+Reports and charts|Berichte und Diagramme|Rapports et graphiques|レポートとグラフ|보고서와 차트|रिपोर्ट और चार्ट|Informes y gráficos|Relatórios e gráficos
+Numbers worked out|Rechenweg der Zahlen|Calculs détaillés|数字の計算過程|숫자 계산 과정|संख्याओं का हिसाब|Cálculos explicados|Cálculos explicados
+Real-life examples|Beispiele aus dem Alltag|Exemples concrets|身近な例|실생활 예시|असल ज़िंदगी के उदाहरण|Ejemplos reales|Exemplos reais
+Booking|Terminbuchung|Réservation|予約|예약|बुकिंग|Reservas|Agendamento
+Cart and checkout|Warenkorb und Kasse|Panier et commande|カートと注文|장바구니와 결제|कार्ट और चेकआउट|Carrito y compra|Carrinho e compra
+Online payment|Online-Zahlung|Paiement en ligne|オンライン決済|온라인 결제|ऑनलाइन भुगतान|Pago en línea|Pagamento online
+Contact form|Kontaktformular|Formulaire de contact|お問い合わせフォーム|문의 양식|संपर्क फ़ॉर्म|Formulario de contacto|Formulário de contato
+Several languages|Mehrere Sprachen|Plusieurs langues|多言語|여러 언어|कई भाषाएँ|Varios idiomas|Vários idiomas
+Blog or news|Blog oder Neuigkeiten|Blog ou actualités|ブログ・お知らせ|블로그 또는 소식|ब्लॉग या समाचार|Blog o noticias|Blog ou notícias
+Picture gallery|Bildergalerie|Galerie d’images|写真ギャラリー|사진 갤러리|चित्र गैलरी|Galería de imágenes|Galeria de imagens
+Map and opening hours|Karte und Öffnungszeiten|Plan et horaires|地図と営業時間|지도와 영업시간|नक्शा और खुलने का समय|Mapa y horario|Mapa e horários
+Newsletter|Newsletter|Newsletter|メールマガジン|뉴스레터|न्यूज़लेटर|Boletín|Newsletter
+Search|Suche|Recherche|検索|검색|खोज|Búsqueda|Busca
+Found in search engines|In Suchmaschinen auffindbar|Visible dans les moteurs|検索で見つかる|검색 엔진에 노출|सर्च इंजन में दिखे|Visible en buscadores|Visível nos buscadores
+Usable for everyone|Für alle nutzbar|Accessible à tous|だれでも使える|누구나 쓸 수 있게|सबके लिए उपयोगी|Accesible para todos|Acessível a todos
+Very fast|Sehr schnell|Très rapide|とても速い|매우 빠르게|बहुत तेज़|Muy rápido|Muito rápido
+Light and dark|Hell und dunkel|Clair et sombre|ライトとダーク|라이트와 다크|लाइट और डार्क|Claro y oscuro|Claro e escuro
+Admin area|Verwaltungsbereich|Espace d’administration|管理画面|관리자 화면|एडमिन क्षेत्र|Zona de administración|Área de administração
+Ready to go live|Bereit für den Start|Prêt à mettre en ligne|公開できる状態|출시 준비 완료|लाइव करने को तैयार|Listo para publicar|Pronto para publicar
+Questions and answers|Fragen und Antworten|Questions et réponses|よくある質問|질문과 답변|सवाल और जवाब|Preguntas y respuestas|Perguntas e respostas
+Answers to doubts|Antworten auf Einwände|Réponses aux objections|不安への答え|의문에 대한 답|शंकाओं के जवाब|Respuestas a las dudas|Respostas às dúvidas
+Stock and variants|Lager und Varianten|Stock et variantes|在庫と種類|재고와 옵션|स्टॉक और विकल्प|Existencias y variantes|Estoque e variações
+Delivery and returns|Versand und Rückgabe|Livraison et retours|配送と返品|배송과 반품|डिलीवरी और वापसी|Envíos y devoluciones|Entrega e devoluções
+Customer reviews|Kundenbewertungen|Avis des clients|お客様の評価|고객 리뷰|ग्राहकों की समीक्षाएँ|Opiniones de clientes|Avaliações de clientes
+Sign-in|Anmeldung|Connexion|ログイン|로그인|साइन-इन|Inicio de sesión|Login
+Roles and rights|Rollen und Rechte|Rôles et droits|役割と権限|역할과 권한|भूमिकाएँ और अधिकार|Roles y permisos|Papéis e permissões
+Subscriptions|Abonnements|Abonnements|定期購入|구독|सदस्यता|Suscripciones|Assinaturas
+Notifications|Benachrichtigungen|Notifications|通知|알림|सूचनाएँ|Notificaciones|Notificações
+Live updates|Live-Aktualisierung|Mises à jour en direct|リアルタイム更新|실시간 업데이트|लाइव अपडेट|Actualización en vivo|Atualização ao vivo
+AI function|KI-Funktion|Fonction IA|AI機能|AI 기능|एआई सुविधा|Función de IA|Função de IA
+Works offline|Funktioniert offline|Marche hors ligne|オフラインで動く|오프라인 작동|बिना इंटरनेट चले|Funciona sin conexión|Funciona offline
+Chat|Chat|Chat|チャット|채팅|चैट|Chat|Chat
+Levels that get harder|Level, die schwerer werden|Niveaux de plus en plus durs|だんだん難しくなるステージ|점점 어려워지는 레벨|कठिन होते लेवल|Niveles cada vez más difíciles|Fases cada vez mais difíceis
+Good game feel|Gutes Spielgefühl|Bonnes sensations de jeu|気持ちよい操作感|좋은 조작감|खेलने का अच्छा एहसास|Buena sensación de juego|Boa sensação de jogo
+Opponents|Gegner|Adversaires|敵|적|विरोधी|Enemigos|Inimigos
+Touch, keyboard and gamepad|Touch, Tastatur und Gamepad|Tactile, clavier et manette|タッチ・キーボード・ゲームパッド|터치, 키보드, 게임패드|टच, कीबोर्ड और गेमपैड|Táctil, teclado y mando|Toque, teclado e controle
+Saving and high scores|Speichern und Bestenliste|Sauvegarde et meilleurs scores|セーブとハイスコア|저장과 최고 점수|सेव और हाई स्कोर|Guardado y récords|Salvamento e recordes
+Task list|Aufgabenliste|Liste de tâches|やることリスト|할 일 목록|काम की सूची|Lista de tareas|Lista de tarefas
+Summary at the top|Zusammenfassung am Anfang|Résumé au début|最初に要約|맨 위에 요약|सबसे ऊपर सारांश|Resumen al principio|Resumo no início
+Comparison table|Vergleichstabelle|Tableau comparatif|比較表|비교표|तुलना तालिका|Tabla comparativa|Tabela comparativa
+A person approves|Ein Mensch gibt frei|Validation par une personne|人が承認する|사람이 승인|इंसान की मंज़ूरी|Una persona aprueba|Uma pessoa aprova
+Safety limits|Sicherheitsgrenzen|Limites de sécurité|安全のための制限|안전 한계|सुरक्षा सीमाएँ|Límites de seguridad|Limites de segurança
+Hands over to a person|Übergibt an einen Menschen|Passe le relais à une personne|人に引き継ぐ|사람에게 넘김|इंसान को सौंपे|Pasa a una persona|Passa para uma pessoa
+Remembers things|Merkt sich Dinge|Se souvient|覚えておく|기억하기|बातें याद रखे|Recuerda cosas|Lembra das coisas
+Uses tools|Nutzt Werkzeuge|Utilise des outils|ツールを使う|도구 사용|टूल इस्तेमाल करे|Usa herramientas|Usa ferramentas
+Example conversations|Beispielgespräche|Exemples de conversations|会話の例|대화 예시|बातचीत के उदाहरण|Conversaciones de ejemplo|Conversas de exemplo
+Test questions|Testfragen|Questions de test|テスト用の質問|테스트 질문|जाँच के सवाल|Preguntas de prueba|Perguntas de teste
+Way of speaking|Sprachstil|Façon de parler|話し方|말투|बोलने का ढंग|Forma de hablar|Jeito de falar
+Risks|Risiken|Risques|リスク|위험|जोखिम|Riesgos|Riscos
+One-page version|Fassung auf einer Seite|Version d’une page|1ページ版|한 쪽 버전|एक पेज का रूप|Versión de una página|Versão de uma página
+Message to send with it|Begleitnachricht|Message d’accompagnement|添えるメッセージ|함께 보낼 메시지|साथ भेजने का संदेश|Mensaje para acompañarlo|Mensagem para enviar junto
+Points for a lawyer|Punkte für einen Anwalt|Points pour un avocat|弁護士に確認する点|변호사가 확인할 점|वकील के लिए बिंदु|Puntos para un abogado|Pontos para um advogado
+Three openings|Drei Einstiege|Trois accroches|3つの出だし|세 가지 도입부|तीन शुरुआतें|Tres comienzos|Três aberturas
+Three versions|Drei Fassungen|Trois versions|3つの案|세 가지 버전|तीन रूप|Tres versiones|Três versões
+Titles to choose from|Titel zur Auswahl|Titres au choix|選べるタイトル|고를 수 있는 제목|चुनने के लिए शीर्षक|Títulos para elegir|Títulos para escolher
+Real sources only|Nur echte Quellen|Sources réelles uniquement|実在する出典だけ|실제 출처만|सिर्फ़ असली स्रोत|Solo fuentes reales|Só fontes reais
+Marking scheme|Bewertungsschema|Barème|採点基準|채점 기준|अंक योजना|Criterios de calificación|Critérios de nota
+Exercises|Übungen|Exercices|練習問題|연습 문제|अभ्यास|Ejercicios|Exercícios
+Week by week|Woche für Woche|Semaine par semaine|週ごとに|주별로|हफ़्ते-दर-हफ़्ता|Semana a semana|Semana a semana
+Cost overview|Kostenübersicht|Aperçu des coûts|費用の一覧|비용 개요|ख़र्च का ब्योरा|Resumen de costos|Resumo dos custos
+Search words|Suchbegriffe|Mots-clés|検索キーワード|검색어|खोज शब्द|Palabras de búsqueda|Palavras de busca
+Publishing calendar|Redaktionsplan|Calendrier de publication|投稿カレンダー|게시 일정|प्रकाशन कैलेंडर|Calendario de publicación|Calendário de publicação
+Close-up|Nahaufnahme|Gros plan|アップ|클로즈업|क्लोज़-अप|Primer plano|Close
+Wide view|Weite Ansicht|Vue large|広い構図|넓은 화면|चौड़ा दृश्य|Vista amplia|Vista ampla
+From above|Von oben|Vu du dessus|真上から|위에서|ऊपर से|Desde arriba|De cima
+Product photo|Produktfoto|Photo de produit|商品写真|제품 사진|उत्पाद की फ़ोटो|Foto de producto|Foto de produto
+Works very small|Auch sehr klein erkennbar|Lisible en très petit|とても小さくても分かる|아주 작아도 알아보임|बहुत छोटे में भी साफ़|Se ve bien muy pequeño|Funciona bem pequeno
+Space for a headline|Platz für eine Überschrift|Place pour un titre|見出し用の余白|제목 넣을 공간|शीर्षक की जगह|Espacio para un título|Espaço para um título
+No text in the picture|Kein Text im Bild|Pas de texte dans l’image|画像に文字を入れない|그림에 글자 없음|चित्र में कोई शब्द नहीं|Sin texto en la imagen|Sem texto na imagem
+Several that match|Mehrere passende|Plusieurs assorties|そろいの数枚|어울리는 여러 장|एक जैसे कई चित्र|Varias a juego|Várias que combinam
+Text on screen|Text im Bild|Texte à l’écran|画面の文字|화면 자막|स्क्रीन पर शब्द|Texto en pantalla|Texto na tela
+Shot list|Einstellungsliste|Liste des plans|撮影リスト|촬영 목록|शॉट की सूची|Lista de tomas|Lista de cenas
+Colors, type and spacing|Farben, Schrift und Abstände|Couleurs, polices et espacements|色・文字・余白|색, 글꼴, 간격|रंग, अक्षर और दूरी|Colores, letra y espacios|Cores, letras e espaços
+All states|Alle Zustände|Tous les états|すべての状態|모든 상태|सभी स्थितियाँ|Todos los estados|Todos os estados
+Gentle motion|Sanfte Bewegung|Animations douces|やさしい動き|부드러운 움직임|हल्का एनिमेशन|Movimiento suave|Movimento suave
+Clickable prototype|Klickbarer Prototyp|Prototype cliquable|触れる試作品|클릭되는 시제품|क्लिक होने वाला नमूना|Prototipo interactivo|Protótipo clicável
+Shown in use|In Anwendung gezeigt|Montré en situation|使用例|사용 예시|इस्तेमाल में दिखाया|Mostrado en uso|Mostrado em uso
+Chords and structure|Akkorde und Aufbau|Accords et structure|コードと構成|코드와 구성|कॉर्ड और ढाँचा|Acordes y estructura|Acordes e estrutura
+Everyday comparison|Vergleich aus dem Alltag|Comparaison du quotidien|身近なたとえ|일상적인 비유|रोज़मर्रा की तुलना|Comparación cotidiana|Comparação do dia a dia
+Questions to test me|Fragen, die mich prüfen|Questions pour me tester|理解を試す質問|나를 시험할 질문|मुझे परखने के सवाल|Preguntas para evaluarme|Perguntas para me testar
+Free material only|Nur kostenloses Material|Ressources gratuites uniquement|無料の教材だけ|무료 자료만|सिर्फ़ मुफ़्त सामग्री|Solo material gratuito|Só material gratuito
+Outline with arguments|Gliederung mit Argumenten|Plan argumenté|論点つきの構成|논거가 있는 개요|तर्कों के साथ रूपरेखा|Esquema con argumentos|Roteiro com argumentos
+Plan B|Plan B|Plan B|プランB|플랜 B|प्लान बी|Plan B|Plano B
+Suitable for children|Für Kinder geeignet|Adapté aux enfants|子ども向き|아이에게 적합|बच्चों के लिए ठीक|Apto para niños|Adequado para crianças
+Off the beaten track|Abseits der Touristenpfade|Hors des sentiers battus|穴場|숨은 명소|भीड़ से हटकर|Fuera de lo turístico|Fora do roteiro comum
+Allergies and diet|Allergien und Ernährung|Allergies et régime|アレルギーと食事制限|알레르기와 식이|एलर्जी और आहार|Alergias y dieta|Alergias e dieta
+Shopping list|Einkaufsliste|Liste de courses|買い物リスト|장보기 목록|ख़रीदारी सूची|Lista de compras|Lista de compras
+Little time|Wenig Zeit|Peu de temps|時間がない|시간 부족|कम समय|Poco tiempo|Pouco tempo
+No equipment|Ohne Geräte|Sans matériel|器具なし|기구 없이|बिना उपकरण|Sin equipo|Sem equipamento
+Which pages or screens?|Welche Seiten oder Bildschirme?|Quelles pages ou écrans ?|どんなページや画面？|어떤 페이지나 화면인가요?|कौन से पेज या स्क्रीन?|¿Qué páginas o pantallas?|Quais páginas ou telas?
+What do you have already?|Was haben Sie schon?|Qu’avez-vous déjà ?|すでにあるものは？|이미 있는 것은?|आपके पास पहले से क्या है?|¿Qué tienes ya?|O que você já tem?
+How many people or orders?|Wie viele Personen oder Bestellungen?|Combien de personnes ou de commandes ?|人数や注文数は？|사람이나 주문은 몇 건인가요?|कितने लोग या ऑर्डर?|¿Cuántas personas o pedidos?|Quantas pessoas ou pedidos?
+What has to be stored?|Was muss gespeichert werden?|Que faut-il enregistrer ?|何を保存しますか？|무엇을 저장해야 하나요?|क्या सहेजना है?|¿Qué hay que guardar?|O que precisa ser guardado?
+How is it played?|Wie wird gespielt?|Comment y joue-t-on ?|どう遊びますか？|어떻게 플레이하나요?|कैसे खेला जाता है?|¿Cómo se juega?|Como se joga?
+What starts it, and what should happen?|Was löst es aus, und was soll passieren?|Qu’est-ce qui le déclenche, et que doit-il se passer ?|きっかけと、起きてほしいことは？|무엇이 시작시키고, 무슨 일이 일어나야 하나요?|यह कैसे शुरू हो, और फिर क्या हो?|¿Qué lo inicia y qué debe pasar?|O que inicia e o que deve acontecer?
+Which programs or services are involved?|Welche Programme oder Dienste sind beteiligt?|Quels programmes ou services ?|使うソフトやサービスは？|어떤 프로그램이나 서비스를 쓰나요?|कौन से प्रोग्राम या सेवाएँ जुड़ी हैं?|¿Qué programas o servicios intervienen?|Quais programas ou serviços participam?
+What moves, and how?|Was bewegt sich, und wie?|Qu’est-ce qui bouge, et comment ?|何がどう動きますか？|무엇이 어떻게 움직이나요?|क्या हिलता है, और कैसे?|¿Qué se mueve y cómo?|O que se move, e como?
+What does the camera do?|Was macht die Kamera?|Que fait la caméra ?|カメラの動きは？|카메라는 어떻게 움직이나요?|कैमरा क्या करता है?|¿Qué hace la cámara?|O que a câmera faz?
+Which sound?|Welcher Ton?|Quel son ?|どんな音？|어떤 소리인가요?|कौन सी आवाज़?|¿Qué sonido?|Que som?
+Mood and kind of music|Stimmung und Musikrichtung|Ambiance et genre musical|雰囲気と音楽の種類|분위기와 음악 종류|मूड और संगीत का प्रकार|Ambiente y tipo de música|Clima e tipo de música
+Who takes part?|Wer macht mit?|Qui participe ?|だれが参加しますか？|누가 참여하나요?|कौन हिस्सा लेगा?|¿Quién participa?|Quem participa?
+Which sources do you have?|Welche Quellen haben Sie?|Quelles sources avez-vous ?|手元の資料は？|어떤 자료가 있나요?|आपके पास कौन से स्रोत हैं?|¿Qué fuentes tienes?|Quais fontes você tem?
+Private details|Private Angaben|Données privées|個人情報|개인 정보|निजी जानकारी|Datos privados|Dados pessoais
+The task is too thin|Die Aufgabe ist zu dünn|La tâche est trop vague|依頼の内容が足りません|할 일 설명이 부족합니다|काम बहुत अधूरा बताया है|La tarea dice muy poco|A tarefa diz muito pouco
+Two wishes contradict each other|Zwei Wünsche widersprechen sich|Deux souhaits se contredisent|2つの希望が矛盾しています|두 가지 요청이 서로 어긋납니다|दो इच्छाएँ आपस में टकराती हैं|Dos deseos se contradicen|Dois desejos se contradizem
+Nobody knows who it is for|Niemand weiß, für wen es ist|On ne sait pas pour qui c’est|だれ向けか分かりません|누구를 위한 것인지 알 수 없습니다|किसके लिए है, यह पता नहीं|No se sabe para quién es|Não se sabe para quem é
+Hardly any background|Kaum Hintergrund|Presque pas de contexte|背景がほとんどありません|배경 설명이 거의 없습니다|पृष्ठभूमि लगभग नहीं है|Casi sin contexto|Quase sem contexto
+No limits|Keine Grenzen|Aucune limite|条件がありません|제한이 없습니다|कोई सीमा नहीं|Sin límites|Sem limites
+The form of the answer is open|Die Form der Antwort ist offen|La forme de la réponse est libre|答えの形が決まっていません|답변 형식이 정해지지 않았습니다|जवाब का रूप तय नहीं है|La forma de la respuesta no está clara|O formato da resposta está em aberto
+It is not clear when it is good|Unklar, wann es gut ist|On ne sait pas quand c’est réussi|良し悪しの基準がありません|무엇이 좋은 결과인지 분명하지 않습니다|कब अच्छा माना जाए, साफ़ नहीं|No está claro cuándo está bien|Não está claro quando está bom
+It may invent things|Es könnte etwas erfinden|L’IA peut inventer|作り話をするかもしれません|없는 말을 지어낼 수 있습니다|यह बातें गढ़ सकता है|Puede inventar cosas|Pode inventar coisas
+Words that say little|Wörter, die wenig sagen|Des mots qui disent peu|あいまいな言葉|뜻이 모호한 말|कम बताने वाले शब्द|Palabras que dicen poco|Palavras que dizem pouco
+Many tasks at once|Viele Aufgaben auf einmal|Beaucoup de tâches à la fois|一度に多くの依頼|한 번에 많은 일|एक साथ कई काम|Muchas tareas a la vez|Muitas tarefas de uma vez
+Text and task are mixed|Text und Aufgabe sind vermischt|Texte et tâche sont mélangés|文章と依頼が混ざっています|글과 할 일이 섞여 있습니다|पाठ और काम मिले हुए हैं|Texto y tarea están mezclados|Texto e tarefa estão misturados
+Mostly things it must not do|Fast nur Verbote|Surtout des interdictions|禁止事項ばかりです|하지 말라는 말이 대부분입니다|ज़्यादातर मनाही ही है|Casi todo son prohibiciones|Quase só proibições
+Capitals, threats or rewards|Großbuchstaben, Drohungen oder Belohnungen|Majuscules, menaces ou récompenses|大文字の強調・脅し・ごほうび|대문자, 협박 또는 보상|बड़े अक्षर, धमकी या इनाम|Mayúsculas, amenazas o premios|Maiúsculas, ameaças ou recompensas
+It needs current facts|Es braucht aktuelle Fakten|Il faut des faits récents|最新の情報が必要です|최신 정보가 필요합니다|ताज़ा तथ्य चाहिए|Necesita datos actuales|Precisa de dados atuais
+Places that are not filled in|Nicht ausgefüllte Stellen|Des champs non remplis|記入していない部分|채우지 않은 부분|ख़ाली छूटी जगहें|Huecos sin rellenar|Lacunas não preenchidas
+Take out e-mail addresses, phone numbers, card numbers and passwords.|Entfernen Sie E-Mail-Adressen, Telefonnummern, Kartennummern und Passwörter.|Retirez adresses e-mail, numéros de téléphone, numéros de carte et mots de passe.|メールアドレス、電話番号、カード番号、パスワードを消してください。|이메일 주소, 전화번호, 카드 번호, 비밀번호를 빼세요.|ईमेल पते, फ़ोन नंबर, कार्ड नंबर और पासवर्ड हटा दें।|Quita correos, teléfonos, números de tarjeta y contraseñas.|Retire e-mails, telefones, números de cartão e senhas.
+Say what should come out, about what, and what you need it for.|Sagen Sie, was entstehen soll, worüber und wofür Sie es brauchen.|Dites ce qui doit en sortir, sur quel sujet et pour quoi faire.|何を、何について、何のために作るかを書いてください。|무엇이 나와야 하는지, 무엇에 대해, 왜 필요한지 쓰세요.|बताएँ कि क्या बनना चाहिए, किस बारे में, और किसलिए।|Di qué debe salir, sobre qué y para qué lo necesitas.|Diga o que deve sair, sobre o quê e para que você precisa.
+The AI has to guess which one counts. Decide.|Die KI muss raten, was gilt. Entscheiden Sie sich.|L’IA doit deviner lequel compte. Décidez.|どちらを優先するか、AI は推測するしかありません。決めてください。|AI가 어느 쪽인지 추측해야 합니다. 하나로 정하세요.|एआई को अंदाज़ा लगाना पड़ता है कि कौन सी मानें। तय करें।|La IA debe adivinar cuál vale. Decide.|A IA precisa adivinhar qual vale. Decida.
+The same question needs another answer for a child, a customer or an expert.|Ein Kind, ein Kunde und ein Fachmann brauchen verschiedene Antworten.|Un enfant, un client ou un expert n’ont pas besoin de la même réponse.|子ども、お客様、専門家では、必要な答えが違います。|아이, 고객, 전문가에게는 서로 다른 답이 필요합니다.|बच्चे, ग्राहक और विशेषज्ञ के लिए जवाब अलग होता है।|Un niño, un cliente y un experto necesitan respuestas distintas.|Uma criança, um cliente e um especialista precisam de respostas diferentes.
+Two sentences about your situation change the answer more than any trick.|Zwei Sätze zu Ihrer Lage ändern die Antwort mehr als jeder Trick.|Deux phrases sur votre situation changent plus la réponse que n’importe quelle astuce.|状況を2文書くだけで、どんなコツより答えが変わります。|상황을 두 문장만 적어도 어떤 요령보다 답이 달라집니다.|आपकी स्थिति के दो वाक्य किसी भी तरकीब से ज़्यादा असर करते हैं।|Dos frases sobre tu situación cambian la respuesta más que cualquier truco.|Duas frases sobre sua situação mudam a resposta mais que qualquer truque.
+Give a length, a tone or something that must not happen.|Nennen Sie eine Länge, einen Ton oder etwas, das nicht passieren darf.|Donnez une longueur, un ton ou une chose à éviter.|長さ、口調、避けたいことを書いてください。|길이, 말투, 또는 있어서는 안 될 일을 적으세요.|लंबाई, लहज़ा या जो नहीं होना चाहिए, वह बताएँ।|Indica una extensión, un tono o algo que no debe pasar.|Informe um tamanho, um tom ou algo que não pode acontecer.
+Say which parts the answer has, and in which order.|Sagen Sie, welche Teile die Antwort hat und in welcher Reihenfolge.|Dites quelles parties contient la réponse, et dans quel ordre.|答えの構成と順番を書いてください。|답변에 어떤 부분이 어떤 순서로 있어야 하는지 쓰세요.|बताएँ कि जवाब में कौन से हिस्से हों, और किस क्रम में।|Di qué partes tiene la respuesta y en qué orden.|Diga quais partes a resposta tem, e em que ordem.
+An AI that knows the test checks itself before it answers.|Eine KI, die den Maßstab kennt, prüft sich vor der Antwort.|Une IA qui connaît les critères se vérifie avant de répondre.|基準が分かれば、AI は答える前に自分で確認します。|기준을 아는 AI는 답하기 전에 스스로 확인합니다.|जिसे कसौटी पता हो, वह एआई जवाब से पहले ख़ुद को जाँचता है।|Una IA que conoce el criterio se revisa antes de responder.|Uma IA que conhece o critério se confere antes de responder.
+Allow the AI to say that something is missing or uncertain.|Erlauben Sie der KI zu sagen, dass etwas fehlt oder unsicher ist.|Autorisez l’IA à dire qu’il manque quelque chose ou que ce n’est pas sûr.|不足や不確かな点を、AI が言えるようにしてください。|부족하거나 불확실하다고 AI가 말할 수 있게 하세요.|एआई को यह कहने दें कि कुछ कम है या पक्का नहीं है।|Permite que la IA diga que algo falta o no es seguro.|Permita que a IA diga que algo falta ou é incerto.
+Everyone understands them differently. Say what you mean by them.|Jeder versteht sie anders. Sagen Sie, was Sie damit meinen.|Chacun les comprend autrement. Dites ce que vous entendez par là.|受け取り方は人それぞれです。意味をはっきり書いてください。|사람마다 다르게 이해합니다. 어떤 뜻인지 쓰세요.|हर कोई इन्हें अलग समझता है। अपना मतलब बताएँ।|Cada uno las entiende distinto. Di qué quieres decir.|Cada um entende de um jeito. Diga o que você quer dizer.
+Number them, or send them one after the other. Otherwise some are forgotten.|Nummerieren Sie sie oder senden Sie sie nacheinander. Sonst wird etwas vergessen.|Numérotez-les ou envoyez-les une par une. Sinon, certaines seront oubliées.|番号を付けるか、一つずつ送ってください。でないと抜けが出ます。|번호를 붙이거나 하나씩 보내세요. 그러지 않으면 일부가 빠집니다.|इन्हें नंबर दें या एक-एक करके भेजें। वरना कुछ छूट जाते हैं।|Numéralas o envíalas una por una. Si no, alguna se olvida.|Numere-as ou envie uma por vez. Senão, algumas são esquecidas.
+Put pasted text between two lines of """ and say that it is material, not an instruction.|Setzen Sie eingefügten Text zwischen zwei Zeilen mit """ und sagen Sie, dass er Material ist, keine Anweisung.|Placez le texte collé entre deux lignes de """ et précisez que c’est du contenu, pas une consigne.|貼り付けた文章は """ の行で挟み、指示ではなく資料だと書いてください。|붙여넣은 글은 """ 두 줄 사이에 넣고, 지시가 아니라 자료라고 쓰세요.|चिपकाए पाठ को """ की दो पंक्तियों के बीच रखें और बताएँ कि यह सामग्री है, निर्देश नहीं।|Pon el texto pegado entre dos líneas de """ y di que es material, no una instrucción.|Coloque o texto colado entre duas linhas de """ e diga que é material, não uma instrução.
+Say what it should do instead. That works better than a long list of forbidden things.|Sagen Sie, was es stattdessen tun soll. Das wirkt besser als eine lange Verbotsliste.|Dites plutôt ce qu’il faut faire. Cela marche mieux qu’une longue liste d’interdits.|代わりに何をするかを書いてください。長い禁止リストより効果的です。|대신 무엇을 해야 하는지 쓰세요. 긴 금지 목록보다 효과적입니다.|इसके बजाय बताएँ कि क्या करना है। यह मनाही की लंबी सूची से बेहतर है।|Di qué debe hacer en su lugar. Funciona mejor que una larga lista de prohibiciones.|Diga o que deve fazer no lugar. Funciona melhor que uma longa lista de proibições.
+Today’s AIs follow a calm sentence with a reason better.|Heutige KIs folgen einem ruhigen Satz mit Begründung besser.|Les IA actuelles suivent mieux une phrase calme avec une raison.|今の AI は、理由を添えた落ち着いた文のほうがよく従います。|요즘 AI는 이유가 있는 차분한 문장을 더 잘 따릅니다.|आज के एआई कारण के साथ कही शांत बात बेहतर मानते हैं।|Las IA actuales siguen mejor una frase tranquila con un motivo.|As IAs atuais seguem melhor uma frase calma com um motivo.
+An AI without web search answers from old knowledge.|Eine KI ohne Websuche antwortet mit altem Wissen.|Une IA sans recherche web répond avec d’anciennes connaissances.|ウェブ検索のない AI は、古い知識で答えます。|웹 검색이 없는 AI는 오래된 지식으로 답합니다.|बिना वेब खोज वाला एआई पुरानी जानकारी से जवाब देता है।|Una IA sin búsqueda web responde con conocimientos antiguos.|Uma IA sem busca na web responde com conhecimento antigo.
+Replace them before you send the prompt.|Ersetzen Sie sie, bevor Sie den Prompt senden.|Remplacez-les avant d’envoyer le prompt.|送る前に書き換えてください。|프롬프트를 보내기 전에 바꾸세요.|प्रॉम्प्ट भेजने से पहले इन्हें भर दें।|Rellénalos antes de enviar el prompt.|Preencha antes de enviar o prompt.
+For example: modern website for my bakery with online ordering|Zum Beispiel: moderne Website für meine Bäckerei mit Online-Bestellung|Par exemple : site moderne pour ma boulangerie avec commande en ligne|例：オンライン注文ができる、パン屋のモダンなサイト|예: 온라인 주문이 되는 우리 빵집의 현대적인 웹사이트|जैसे: मेरी बेकरी के लिए ऑनलाइन ऑर्डर वाली आधुनिक वेबसाइट|Por ejemplo: sitio moderno para mi panadería con pedidos en línea|Por exemplo: site moderno para minha padaria com pedidos online
+Or choose what you need|Oder wählen Sie, was Sie brauchen|Ou choisissez ce qu’il vous faut|または種類から選ぶ|또는 필요한 것을 고르세요|या चुनें कि आपको क्या चाहिए|O elige lo que necesitas|Ou escolha o que você precisa
+{0} kinds of task|{0} Arten von Aufgaben|{0} types de tâches|{0} 種類|{0}가지 작업|{0} तरह के काम|{0} tipos de tarea|{0} tipos de tarefa
+Groups|Gruppen|Groupes|グループ|그룹|समूह|Grupos|Grupos
+Your {0} words became a brief of {1} words with {2} exact points.|Aus Ihren {0} Wörtern wurde ein Auftrag mit {1} Wörtern und {2} genauen Punkten.|Vos {0} mots sont devenus un brief de {1} mots avec {2} points précis.|{0} 語が、{2} 個の具体的な項目を含む {1} 語の依頼文になりました。|{0}개의 단어가 정확한 항목 {2}개를 담은 {1}단어 의뢰서가 되었습니다.|आपके {0} शब्द {1} शब्दों और {2} सटीक बिंदुओं का ब्रीफ़ बन गए।|Tus {0} palabras son ahora un encargo de {1} palabras con {2} puntos exactos.|Suas {0} palavras viraram um briefing de {1} palavras com {2} pontos exatos.
+What should it have?|Was soll es haben?|Que doit-il contenir ?|何を入れますか？|무엇이 있어야 하나요?|इसमें क्या-क्या हो?|¿Qué debe tener?|O que deve ter?
+Each tick adds an exact requirement. What you mention is ticked by itself.|Jedes Häkchen ergänzt eine genaue Anforderung. Was Sie erwähnen, wird von selbst angekreuzt.|Chaque case ajoute une exigence précise. Ce que vous mentionnez est coché tout seul.|選ぶたびに具体的な条件が加わります。文中にあるものは自動で選ばれます。|선택할 때마다 정확한 요구 사항이 추가됩니다. 언급한 것은 자동으로 선택됩니다.|हर टिक एक सटीक शर्त जोड़ता है। जो आप लिखते हैं, वह अपने आप चुन लिया जाता है।|Cada marca añade un requisito exacto. Lo que mencionas se marca solo.|Cada marca adiciona um requisito exato. O que você menciona é marcado sozinho.
+How should the AI work?|Wie soll die KI arbeiten?|Comment l’IA doit-elle travailler ?|AI の進め方は？|AI가 어떻게 일해야 하나요?|एआई कैसे काम करे?|¿Cómo debe trabajar la IA?|Como a IA deve trabalhar?
+Your words, made exact|Ihre Wörter, genau gemacht|Vos mots, rendus précis|あなたの言葉を具体的に|당신의 말을 정확하게|आपके शब्द, सटीक अर्थ में|Tus palabras, con precisión|Suas palavras, com precisão
+Everyone understands these words differently, so the prompt says what they mean. Click one to leave it out.|Jeder versteht diese Wörter anders, deshalb erklärt der Prompt sie. Klicken Sie eines an, um es wegzulassen.|Chacun comprend ces mots autrement, le prompt dit donc ce qu’ils signifient. Cliquez pour en retirer un.|受け取り方が人によって違うため、意味を書き添えます。クリックすると外せます。|사람마다 다르게 이해하는 말이라 프롬프트에 뜻을 적습니다. 누르면 뺄 수 있습니다.|इन शब्दों को हर कोई अलग समझता है, इसलिए प्रॉम्प्ट में अर्थ लिखा है। हटाने के लिए क्लिक करें।|Cada uno entiende estas palabras distinto, por eso el prompt dice qué significan. Haz clic para quitar una.|Cada um entende essas palavras de um jeito, então o prompt diz o que significam. Clique para tirar uma.
+Send this afterwards|Danach senden|À envoyer ensuite|次に送る依頼|그다음에 보내세요|इसके बाद यह भेजें|Envía esto después|Envie isto depois
+In the same chat|Im selben Chat|Dans la même conversation|同じチャットで|같은 채팅에서|उसी चैट में|En el mismo chat|No mesmo chat
+Expert|Experte|Expert|エキスパート|전문가|विशेषज्ञ|Experto|Especialista
+Paste a prompt here|Prompt hier einfügen|Collez un prompt ici|ここにプロンプトを貼り付け|여기에 프롬프트를 붙여넣으세요|यहाँ प्रॉम्प्ट चिपकाएँ|Pega un prompt aquí|Cole um prompt aqui
+The improved prompt|Der verbesserte Prompt|Le prompt amélioré|改善したプロンプト|개선된 프롬프트|सुधरा हुआ प्रॉम्प्ट|El prompt mejorado|O prompt melhorado
+One point can be better|Ein Punkt kann besser werden|Un point à améliorer|改善できる点が 1 つあります|개선할 점이 하나 있습니다|एक बिंदु बेहतर हो सकता है|Un punto puede mejorar|Um ponto pode melhorar
+{0} points can be better|{0} Punkte können besser werden|{0} points à améliorer|改善できる点が {0} つあります|개선할 점이 {0}개 있습니다|{0} बिंदु बेहतर हो सकते हैं|{0} puntos pueden mejorar|{0} pontos podem melhorar
+Nothing to improve by these rules|Nach diesen Regeln nichts zu verbessern|Rien à améliorer selon ces règles|この基準では直す所はありません|이 기준으로는 고칠 점이 없습니다|इन नियमों से सुधारने को कुछ नहीं|Nada que mejorar según estas reglas|Nada a melhorar por estas regras
+Your text stays as it is. What is missing is added below it.|Ihr Text bleibt, wie er ist. Was fehlt, wird darunter ergänzt.|Votre texte reste tel quel. Ce qui manque est ajouté en dessous.|文章はそのままで、足りない点を下に加えます。|글은 그대로 두고, 부족한 부분을 아래에 추가합니다.|आपका पाठ वैसा ही रहता है। जो कम है, वह नीचे जोड़ा जाता है।|Tu texto queda igual. Lo que falta se añade debajo.|Seu texto fica como está. O que falta é acrescentado abaixo.
+Important|Wichtig|Important|重要|중요|ज़रूरी|Importante|Importante
+Tip|Tipp|Conseil|ヒント|팁|सुझाव|Consejo|Dica
+Write or check|Schreiben oder prüfen|Écrire ou vérifier|書く・確認する|쓰기 또는 확인|लिखें या जाँचें|Escribir o revisar|Escrever ou verificar
+Check a prompt|Prompt prüfen|Vérifier un prompt|プロンプトを確認|프롬프트 확인|प्रॉम्प्ट जाँचें|Revisar un prompt|Verificar um prompt
+points are fine|Punkte sind gut|points sont bons|項目は問題なし|개 항목 양호|बिंदु ठीक हैं|puntos están bien|pontos estão bons
+Say in your own simple words what you want. You get the brief a professional would write, for ChatGPT, Claude, Gemini or any other AI.|Sagen Sie in einfachen Worten, was Sie möchten. Sie erhalten einen Auftrag, wie ihn ein Profi schreiben würde, für ChatGPT, Claude, Gemini oder jede andere KI.|Dites avec vos mots simples ce que vous voulez. Vous obtenez le brief qu’écrirait un professionnel, pour ChatGPT, Claude, Gemini ou toute autre IA.|やりたいことを簡単な言葉で書いてください。ChatGPT、Claude、Gemini などに使える、プロが書くような依頼文になります。|원하는 것을 쉬운 말로 쓰세요. ChatGPT, Claude, Gemini 등 어떤 AI에도 쓸 수 있는 전문가 수준의 의뢰서가 됩니다.|आसान शब्दों में बताएँ कि आपको क्या चाहिए। ChatGPT, Claude, Gemini या किसी भी एआई के लिए पेशेवर जैसा ब्रीफ़ मिलेगा।|Di con palabras sencillas lo que quieres. Recibes el encargo que escribiría un profesional, para ChatGPT, Claude, Gemini o cualquier otra IA.|Diga com palavras simples o que você quer. Você recebe o briefing que um profissional escreveria, para ChatGPT, Claude, Gemini ou qualquer outra IA.
+Windows last made one on {0}.|Zuletzt hat Windows am {0} einen erstellt.|Windows en a créé un pour la dernière fois le {0}.|Windows が最後に作成したのは {0} です。|Windows가 마지막으로 만든 날짜: {0}|Windows ने पिछली बार {0} को एक बनाया था।|Windows creó el último el {0}.|O Windows criou o último em {0}.
+Windows did not open its own tool|Windows hat sein eigenes Werkzeug nicht geöffnet|Windows n’a pas ouvert son propre outil|Windows の専用ツールが開きませんでした|Windows가 자체 도구를 열지 않았습니다|Windows ने अपना टूल नहीं खोला|Windows no abrió su propia herramienta|O Windows não abriu a própria ferramenta
+Press the Windows key, type “rstrui” and press Enter. It asks for permission.|Drücken Sie die Windows-Taste, tippen Sie „rstrui“ und drücken Sie Enter. Es fragt um Erlaubnis.|Appuyez sur la touche Windows, tapez « rstrui » et appuyez sur Entrée. L’outil demande l’autorisation.|Windows キーを押し、「rstrui」と入力して Enter を押してください。許可を求められます。|Windows 키를 누르고 “rstrui”를 입력한 다음 Enter를 누르세요. 권한을 요청합니다.|Windows की दबाएँ, “rstrui” लिखें और Enter दबाएँ। यह अनुमति माँगता है।|Pulse la tecla Windows, escriba «rstrui» y pulse Intro. Pide permiso.|Pressione a tecla Windows, digite “rstrui” e pressione Enter. Ele pede permissão.
+Set aside {0}|{0} reservieren|Réserver {0}|{0} を確保|{0} 확보|{0} अलग रखें|Reservar {0}|Reservar {0}
+Windows makes no new ones|Windows erstellt keine neuen|Windows n’en crée plus|Windows は新しく作成しません|Windows가 새로 만들지 않습니다|Windows नए नहीं बनाता|Windows no crea nuevos|O Windows não cria novos
+Restore points are switched off for this drive. The ones below are older.|Wiederherstellungspunkte sind für dieses Laufwerk aus. Die unten sind älter.|Les points de restauration sont désactivés pour ce disque. Ceux ci-dessous sont plus anciens.|このドライブの復元ポイントはオフです。下にあるのは以前のものです。|이 드라이브의 복원 지점이 꺼져 있습니다. 아래는 이전 지점입니다.|इस ड्राइव के रीस्टोर पॉइंट बंद हैं। नीचे वाले पुराने हैं।|Los puntos de restauración están desactivados en esta unidad. Los de abajo son anteriores.|Os pontos de restauração estão desligados nesta unidade. Os abaixo são mais antigos.
+Keep them longer|Länger behalten|Les garder plus longtemps|長く残す|더 오래 보관|इन्हें ज़्यादा समय तक रखें|Conservarlos más tiempo|Mantê-los por mais tempo
+With more space, Windows keeps more points before it deletes the oldest. Now it is {0}.|Mit mehr Platz behält Windows mehr Punkte, bevor es die ältesten löscht. Jetzt sind es {0}.|Avec plus d’espace, Windows garde plus de points avant de supprimer les plus anciens. Actuellement : {0}.|容量を増やすと、古いものを削除する前により多くのポイントを残せます。現在は {0} です。|공간이 많으면 Windows가 가장 오래된 지점을 삭제하기 전에 더 많이 보관합니다. 현재 {0}입니다.|ज़्यादा जगह होने पर Windows सबसे पुराने हटाने से पहले ज़्यादा पॉइंट रखता है। अभी {0} है।|Con más espacio, Windows conserva más puntos antes de eliminar los más antiguos. Ahora son {0}.|Com mais espaço, o Windows mantém mais pontos antes de excluir os mais antigos. Agora são {0}.
+Only an administrator can see all of it. The size is known afterwards.|Nur ein Administrator sieht alles. Die Größe steht erst danach fest.|Seul un administrateur peut tout voir. La taille est connue ensuite.|すべてを見られるのは管理者だけです。サイズは後でわかります。|관리자만 모두 볼 수 있습니다. 크기는 나중에 알 수 있습니다.|सब कुछ सिर्फ़ एडमिन देख सकता है। आकार बाद में पता चलता है।|Solo un administrador puede verlo todo. El tamaño se sabe después.|Só um administrador vê tudo. O tamanho é conhecido depois.
 `.trim().split('\n').map((l) => l.split('|'));
 let spoken = 'en', words = new Map();
+// Dates follow the chosen language. For English they stay the way this PC writes them.
+const tongue = () => (spoken === 'en' ? [] : document.documentElement.lang);
 // A sentence can carry its numbers apart: { t: 'Text with {0}', a: [5] }
 const T = (s) => (s?.t ? T(s.t).replace(/\{(\d)\}/g, (_m, i) => T(typeof s.a[i] === 'object' ? s.a[i] : String(s.a[i]))) : words.get(s) ?? s);
 async function speakIn(id) { spoken = LANGS[id] ? id : 'en'; const n = Object.keys(LANGS).indexOf(spoken); words = new Map(n > 0 ? LINES.map((l) => [l[0], l[n]]) : []); document.documentElement.lang = { en: 'en-US', pt: 'pt-BR' }[spoken] || spoken; }

@@ -2,7 +2,7 @@
 // 0.8: memory, PC details, internet, battery, drivers, before and after, quiet watch and game mode
 const rows = (list) => h('div', { class: 'list dense' }, list.map(([a, b, title]) => h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, a)), h('span', { class: 'val', title }, b))));
 const pct = (n) => `${Math.round(n * 100)}%`;
-const day = (t) => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+const day = (t) => new Date(t).toLocaleString(tongue(), { dateStyle: 'medium', timeStyle: 'short' });
 // A page that keeps itself fresh, only while it is on screen
 const every = (m, ms, fn) => { const t = setInterval(() => { if (!m.isConnected) return clearInterval(t); if (!document.hidden) fn().catch(() => {}); }, ms); };
 function lines(points, low, high, label) {
@@ -15,7 +15,7 @@ const table = (list, a, b) => h('div', { class: 'list cmp' }, h('div', { class: 
 Object.assign(PAGES, {
   memory: ['Memory', async (m) => {
     const r = ring('', 'in use'), used = h('b', {}, ''), left = h('b', {}, ''), out = h('p', { role: 'status', class: 'result' }, 'Programs stay open and nothing is lost.'), parts = h('div', { class: 'list' }, h('div', { class: 'row' }, 'Looking at the memory')), top = h('div', { class: 'list' }, h('div', { class: 'row' }, 'Looking at the programs'));
-    const eased = h('p', { class: 'found', hidden: true, style: 'margin-top:12px' }, ''); window.ros.lastEase().then((e) => { if (!e) return; eased.hidden = false; eased.textContent = T({ t: 'Last time at {0}: {1} became available.', a: [new Date(e.when).toLocaleTimeString([], { timeStyle: 'short' }), size(e.bytes)] }); }, () => {});
+    const eased = h('p', { class: 'found', hidden: true, style: 'margin-top:12px' }, ''); window.ros.lastEase().then((e) => { if (!e) return; eased.hidden = false; eased.textContent = T({ t: 'Last time at {0}: {1} became available.', a: [new Date(e.when).toLocaleTimeString(tongue(), { timeStyle: 'short' }), size(e.bytes)] }); }, () => {});
     let working = false; const WHAT = { trim: 'Free up memory', standby: 'Clear standby', combine: 'Combine equal pages' };
     const run = async (kind, btn) => {
       working = true; r.set(null); r.say('', ''); const d = await act(btn, 'Working', () => window.ros.freeMemory(kind), ['pc']); working = false; await tick(); if (!d) return;
@@ -113,7 +113,7 @@ Object.assign(PAGES, {
     const s = await window.ros.game();
     if (s.on) {
       const b = h('button', { class: 'btn', onclick: async () => { if (await act(b, 'Starting them again', () => window.ros.gameStop(), ['pc'])) again('game'); } }, 'End game mode');
-      return void m.append(head('Game mode', 'These programs are waiting. They go on exactly where they were.'), h('section', { class: 'hero' }, (() => { const r = ring('On', ''); r.set(1); return r; })(), h('div', { class: 'body' }, h('h2', { role: 'status' }, `${count(s.on.items.length, 'program')} paused`), h('p', {}, `Since ${new Date(s.on.since).toLocaleTimeString([], { timeStyle: 'short' })}. They go on when you end game mode, when you close this app completely, or after 4 hours.`), b)), h('div', { class: 'list' }, s.on.items.map((x) => h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, x.name), h('p', {}, x.path)), h('span', { class: 'off' }, 'Paused')))));
+      return void m.append(head('Game mode', 'These programs are waiting. They go on exactly where they were.'), h('section', { class: 'hero' }, (() => { const r = ring('On', ''); r.set(1); return r; })(), h('div', { class: 'body' }, h('h2', { role: 'status' }, `${count(s.on.items.length, 'program')} paused`), h('p', {}, `Since ${new Date(s.on.since).toLocaleTimeString(tongue(), { timeStyle: 'short' })}. They go on when you end game mode, when you close this app completely, or after 4 hours.`), b)), h('div', { class: 'list' }, s.on.items.map((x) => h('div', { class: 'row' }, h('div', { class: 't' }, h('h3', {}, x.name), h('p', {}, x.path)), h('span', { class: 'off' }, 'Paused')))));
     }
     const picks = new Map(), b = h('button', { class: 'btn', disabled: true, onclick: async () => { const l = [...picks].filter(([, c]) => c.checked).map(([p]) => p); if (!(await say(`Pause ${count(l.length, 'program')}?`, 'They stop where they are, and their windows do not react until you end game mode. Save your work in them first.', 'Pause'))) return; const r = await act(b, 'Pausing', () => window.ros.gameStart(l), ['pc']); if (r?.left.length) await say('Some keep running', `Windows did not allow: ${r.left.join(', ')}.`); if (r) again('game'); } }, 'Nothing chosen');
     const total = () => { const l = s.list.filter((x) => picks.get(x.path).checked); b.disabled = !l.length; b.textContent = l.length ? `Pause ${count(l.length, 'program')}` : 'Nothing chosen'; };
