@@ -45,11 +45,11 @@ function changeLive(hear, stopped, ...args) {
 }
 const right = ({ code, data }) => { if (code) throw new Error(WHY[code] || 'Windows could not finish this. Restart the PC and try again.'); return data; };
 // Takes chosen entries out of the registry: the person's own ones first, then, with permission, those for everyone. `undo` holds what brings them back.
-async function takeOut(entries) {
+async function takeOut(entries, search) {
   const stamp = String(Date.now()), sides = [], done = new Set(); let refused = null;
   for (const [side, all] of [['HKCU', false], ['HKLM', true]]) {
     const ids = entries.filter((e) => e.all === all).map((e) => e.id).slice(0, 400); if (!ids.length) continue;
-    try { const d = right(await changePc('-What', 'regclean', '-Side', side, '-Stamp', stamp, '-Marks', ids.join(','))), l = [d.done].flat().filter(Boolean); if (l.length) sides.push(side); l.forEach((i) => done.add(i)); } catch (e) { refused = e; }
+    try { const d = right(await changePc('-What', search ? 'traceclean' : 'regclean', '-Side', side, '-Stamp', stamp, '-Marks', ids.join(','), ...(search ? ['-Name64', search] : []))), l = [d.done].flat().filter(Boolean); if (l.length) sides.push(side); l.forEach((i) => done.add(i)); } catch (e) { refused = e; }
   }
   if (!done.size) throw refused || new Error('Windows did not allow this change.'); return { undo: { stamp, sides }, done, refused: refused?.message };
 }
@@ -179,20 +179,24 @@ module.exports = (timeline, hold = '') => ({
     return timeline.add({ kind: 'startup', title: `Switched ${on ? 'on' : 'off'} ${x.name} at startup`, undo: { startup: id, on: !on } });
   },
   async uninstall(id) {
-    const a = (await checks.apps()).find((x) => x.id === id);
+    const have = await checks.apps(), a = have.find((x) => x.id === id);
     if (!a) throw new Error('That app is no longer installed.');
     await changePc('-What', 'uninstall', '-Key64', b64(id));
-    const gone = !(await checks.apps()).some((x) => x.id === id);
+    const rest = await checks.apps(), gone = !rest.some((x) => x.id === id);
     if (!gone) return { gone, left: [] };
     await timeline.add({ kind: 'uninstall', title: `Uninstalled ${a.name}`, version: a.version });
-    return { gone, name: a.name, left: await leftovers.find(a, await checks.apps()) };
+    const l = await leftovers.all(a, leftovers.homes(a, rest), rest, (b) => checks.readPc('traces', '-Path64', b)).catch(() => null);
+    return { gone, name: a.name, left: l ? l.items : [], search: l?.search, unsure: !l };
   },
-  // Folders the last uninstalled program left behind go to the Recycle Bin, only the ones that were found and chosen
-  async leftovers(last, paths, bin) {
-    const todo = (last?.left || []).filter((f) => Array.isArray(paths) && paths.includes(f.path)), gone = [], failed = []; if (!todo.length) throw new Error('Nothing was chosen.');
-    for (const f of todo) { try { await bin(f.path); gone.push(f); } catch { failed.push(f.path); } }
-    if (gone.length) await timeline.add({ kind: 'trash', title: `Moved ${gone.length === 1 ? 'a leftover folder' : `${gone.length} leftover folders`} of ${last.name} to the Recycle Bin`, bytes: gone.reduce((n, f) => n + f.bytes, 0) });
-    return { gone: gone.map((f) => f.path), failed };
+  // What the last uninstalled program left behind: only what was found and chosen. Files go to the Recycle Bin, the rest is copied first and can be undone.
+  async leftovers(last, ids, bin) {
+    const todo = (last?.left || []).filter((x) => Array.isArray(ids) && ids.includes(x.id)), files = todo.filter((x) => x.part === 'folder' || x.part === 'shortcut'), inside = todo.filter((x) => !files.includes(x)), gone = [], failed = []; let undo = null, why = null; if (!todo.length) throw new Error('Nothing was chosen.');
+    // First what Windows runs, so that its files are free afterwards
+    if (inside.length) try { const r = await takeOut(inside, last.search); undo = r.undo; why = r.refused || null; for (const x of inside) (r.done.has(x.id) ? gone : failed).push(x); } catch (e) { why = e.message; failed.push(...inside); }
+    for (const x of files) { try { await bin(x.path); gone.push(x); } catch { failed.push(x); } }
+    const n = (...p) => gone.filter((x) => p.includes(x.part)).length, words = [[n('folder'), 'folder', 'folders'], [n('shortcut'), 'shortcut', 'shortcuts'], [n('service'), 'service', 'services'], [n('task'), 'scheduled task', 'scheduled tasks'], [n('firewall'), 'firewall rule', 'firewall rules'], [n('registry'), 'registry entry', 'registry entries']].filter(([c]) => c).map(([c, one, more]) => `${c} ${c === 1 ? one : more}`);
+    if (gone.length) await timeline.add({ kind: 'leftovers', title: `Removed what ${last.name} left behind`, detail: `${words.join(', ')}${n('folder', 'shortcut') ? '. Files are in the Recycle Bin.' : ''}`, bytes: gone.reduce((s, x) => s + x.bytes, 0), ...(undo ? { undo: { registry: undo } } : {}) });
+    return { gone: gone.length, trashed: n('folder', 'shortcut'), failed: failed.map((x) => x.name), why, undo: Boolean(undo) };
   },
   // Frees memory and measures what it really gave. Nothing is closed.
   async memory(kind) {

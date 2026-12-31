@@ -1,5 +1,5 @@
 # Reads startup programs, installed programs and the Recycle Bin size. Changes nothing. Prints JSON.
-param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy','access','network','ready','memory','details','clock','graphics','batteries','wifi','drivers','driverupdates','measure','running','signs','internet','lastused','procs','blocked','drives','stream','weigh','dead','forced','deep','volumes','guard')][string]$What, [string]$Path64, [int]$Parent)
+param([ValidateSet('startup','apps','bin','builtin','health','busy','background','file','privacy','access','network','ready','memory','details','clock','graphics','batteries','wifi','drivers','driverupdates','measure','running','signs','internet','lastused','procs','blocked','drives','stream','weigh','dead','forced','deep','volumes','guard','traces')][string]$What, [string]$Path64, [int]$Parent)
 # Load what is needed by its exact place. Letting PowerShell search for it took over 20 seconds on some PCs.
 $PSModuleAutoLoadingPreference = 'None'
 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Utility' | ForEach-Object { Import-Module "$PSHOME\Modules\$_" }
@@ -8,7 +8,7 @@ if ($What -in 'health','background','ready','memory','details','clock','drivers'
 if ($What -in 'file','network') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security" }
 $ErrorActionPreference = 'SilentlyContinue'
 if ($What -eq 'signs') { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Diagnostics" }
-if ($What -in 'dead','forced','deep','volumes','guard') { . (Join-Path $PSScriptRoot 'care.ps1') }
+if ($What -in 'dead','forced','deep','volumes','guard','traces') { . (Join-Path $PSScriptRoot 'care.ps1') }
 if ($What -in 'details','wifi','signs','weigh','dead','volumes') { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') }
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
@@ -20,6 +20,14 @@ function Get-Approved($path) {
 
 $out = switch ($What) {
   'dead' { Find-Dead }
+  'traces' {
+    $j = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Path64)) | ConvertFrom-Json; Find-Traces $j
+    # Shortcuts that lead into its folders
+    $homes = @(Get-Homes $j.homes); $sh = New-Object -ComObject WScript.Shell
+    if ($homes.Count) { foreach ($d in 'Programs', 'CommonPrograms', 'DesktopDirectory', 'CommonDesktopDirectory', 'pins') {
+      $top = if ($d -eq 'pins') { "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch" } else { [Environment]::GetFolderPath($d) }; if (-not $top) { continue }
+      foreach ($f in Get-ChildItem -LiteralPath $top -Filter '*.lnk' -File -Recurse:($d -notlike '*Desktop*') -Force) { $t = [string]$sh.CreateShortcut($f.FullName).TargetPath; if ($t -and @($homes | Where-Object { $t.StartsWith($_, 'OrdinalIgnoreCase') }).Count) { [pscustomobject]@{ id = $f.FullName; group = 'shortcut'; name = $f.BaseName; path = $f.FullName; bytes = $f.Length; files = 1 } } } } }
+  }
   'forced' { @(Find-Forced) + [pscustomobject]@{ managed = [bool](Test-Managed) } }
   'guard' { [pscustomobject]@{ on = Get-Guard } }
   'deep' {
@@ -111,7 +119,7 @@ $out = switch ($What) {
     'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' |
       ForEach-Object { Get-ItemProperty $_ } |
       Where-Object { $_.DisplayName -and $_.UninstallString -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } |
-      ForEach-Object { [pscustomobject]@{ id = $_.PSPath -replace '^.*::', ''; name = [string]$_.DisplayName; by = [string]$_.Publisher; version = [string]$_.DisplayVersion; bytes = [long]$_.EstimatedSize * 1024; date = [string]$_.InstallDate; place = [string]$_.InstallLocation } } |
+      ForEach-Object { [pscustomobject]@{ id = $_.PSPath -replace '^.*::', ''; name = [string]$_.DisplayName; by = [string]$_.Publisher; version = [string]$_.DisplayVersion; bytes = [long]$_.EstimatedSize * 1024; date = [string]$_.InstallDate; place = [string]$_.InstallLocation; near = @(@([string]$_.UninstallString, [string]$_.DisplayIcon) | ForEach-Object { if ($_ -match '^\s*"?([A-Za-z]:\\[^"]+?)\\[^\\"]+\.(exe|ico|dll)') { $Matches[1] } } | Select-Object -Unique) } } |
       Sort-Object name, version -Unique
   }
   'builtin' { Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable } | ForEach-Object { [pscustomobject]@{ id = $_.PackageFamilyName } } }
