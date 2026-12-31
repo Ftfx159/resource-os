@@ -1028,6 +1028,21 @@ With Windows|Mit Windows|Avec Windows|Windows と同時|Windows와 함께|Window
 Only when needed|Nur bei Bedarf|Seulement si nécessaire|必要なときだけ|필요할 때만|सिर्फ़ ज़रूरत पर|Solo si hace falta|Só quando necessário
 Full rights|Volle Rechte|Tous les droits|すべての権限|모든 권한|पूरे अधिकार|Todos los permisos|Todos os direitos
 Ordinary rights|Normale Rechte|Droits ordinaires|通常の権限|일반 권한|सामान्य अधिकार|Permisos normales|Direitos comuns
+{0} in all|{0} insgesamt|{0} au total|合計 {0}|전체 {0}|कुल {0}|{0} en total|{0} no total
+of {0}|von {0}|sur {0}|全 {0}|총 {0} 중|{0} में से|de {0}|de {0}
+Size|Größe|Taille|サイズ|크기|आकार|Tamaño|Tamanho
+Free|Frei|Libre|空き|여유|खाली|Libre|Livre
+Letter|Buchstabe|Lettre|文字|문자|अक्षर|Letra|Letra
+New letter|Neuer Buchstabe|Nouvelle lettre|新しい文字|새 문자|नया अक्षर|Letra nueva|Nova letra
+Name (optional)|Name (freiwillig)|Nom (facultatif)|名前（任意）|이름(선택)|नाम (वैकल्पिक)|Nombre (opcional)|Nome (opcional)
+Rename|Umbenennen|Renommer|名前を変更|이름 바꾸기|नाम बदलें|Cambiar nombre|Renomear
+Change the letter|Buchstaben ändern|Changer la lettre|文字を変更|문자 변경|अक्षर बदलें|Cambiar la letra|Alterar a letra
+Set up this disk|Datenträger einrichten|Préparer ce disque|このディスクを準備|이 디스크 준비|इस डिस्क को तैयार करें|Preparar este disco|Preparar este disco
+Services, planned tasks, accounts and Windows’ own tools in one place. Looking changes nothing. Windows asks before every change.|Dienste, geplante Aufgaben, Konten und Windows-Werkzeuge an einem Ort. Ansehen ändert nichts. Vor jeder Änderung fragt Windows.|Services, tâches planifiées, comptes et outils de Windows au même endroit. Regarder ne change rien. Windows demande avant chaque changement.|サービス、タスク、アカウント、Windows のツールを 1 か所に。見るだけでは何も変わりません。変更の前に Windows が確認します。|서비스, 예약된 작업, 계정, Windows 도구를 한곳에서. 보기만 하면 아무것도 바뀌지 않으며, 변경 전에는 Windows가 묻습니다.|सेवाएँ, तय काम, खाते और Windows के टूल एक जगह। देखने से कुछ नहीं बदलता। हर बदलाव से पहले Windows पूछता है।|Servicios, tareas, cuentas y herramientas de Windows en un solo lugar. Mirar no cambia nada. Windows pregunta antes de cada cambio.|Serviços, tarefas, contas e ferramentas do Windows em um só lugar. Olhar não muda nada. O Windows pergunta antes de cada mudança.
+Search services|Dienste suchen|Rechercher un service|サービスを検索|서비스 검색|सेवाएँ खोजें|Buscar servicios|Procurar serviços
+Search planned tasks|Geplante Aufgaben suchen|Rechercher une tâche|タスクを検索|작업 검색|तय काम खोजें|Buscar tareas|Procurar tarefas
+Switched on|Eingeschaltet|Activées|オン|켜짐|चालू हैं|Activadas|Ativadas
+{0} found|{0} gefunden|{0} trouvés|{0} 件|{0}개 찾음|{0} मिले|{0} encontrados|{0} encontrados
 `.trim().split('\n').map((l) => l.split('|'));
 let spoken = 'en', words = new Map();
 // Dates follow the chosen language. For English they stay the way this PC writes them.
